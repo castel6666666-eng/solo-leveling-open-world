@@ -3,16 +3,18 @@ import * as THREE from 'three';
 
 export default {
   ensureObjectiveMarker() {
-    if (this.objectiveMarker) return this.objectiveMarker;
-    const g = new THREE.Group();
-    const ring = new THREE.Mesh(new THREE.RingGeometry(0.7, 0.95, 32), new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.9, side: THREE.DoubleSide }));
-    ring.rotation.x = -Math.PI/2; ring.position.y = 0.2; g.add(ring);
-    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 8, 10), new THREE.MeshBasicMaterial({ color: 0xfde68a, transparent: true, opacity: 0.35 }));
-    beam.position.y = 4.2; g.add(beam);
-    g.visible = false;
-    this.scene.add(g);
-    this.objectiveMarker = g;
-    return g;
+    if (!this.objectiveMarker) {
+      const g = new THREE.Group();
+      const ring = new THREE.Mesh(new THREE.RingGeometry(0.7, 0.95, 32), new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.9, side: THREE.DoubleSide }));
+      ring.rotation.x = -Math.PI/2; ring.position.y = 0.2; g.add(ring);
+      const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 8, 10), new THREE.MeshBasicMaterial({ color: 0xfde68a, transparent: true, opacity: 0.35 }));
+      beam.position.y = 4.2; g.add(beam);
+      g.visible = false;
+      this.objectiveMarker = g;
+    }
+    // La scène change quand on voyage entre villes : déplacer le marqueur dans la scène active.
+    if (this.objectiveMarker.parent !== this.scene) this.scene.add(this.objectiveMarker);
+    return this.objectiveMarker;
   },
 
   updateObjectiveMarker(dt) {
@@ -24,11 +26,11 @@ export default {
         const npc = this.npcs.find(n => n.id === q.giver);
         if (npc) target = { x: npc.position.x, z: npc.position.z, y: npc.position.y };
       } else if (q.type === 'gate') {
-        const g = this.gates.find(g => !this.unlockedGates.has(g.id)) || this.gates[0];
-        if (g) target = { x: g.mesh.position.x, z: g.mesh.position.z, y: 0 };
+        const g = this.world.gates[0];
+        if (g) target = { x: g.position.x, z: g.position.z, y: 0 };
       } else {
         const g = this.nearestGate(this.player.position);
-        if (g) target = { x: g.mesh.position.x, z: g.mesh.position.z, y: 0 };
+        if (g) target = { x: g.position.x, z: g.position.z, y: 0 };
       }
     }
     if (!target) { m.visible = false; return; }
@@ -52,12 +54,13 @@ export default {
       if (!q.accepted || q.ready) {
         const npc = this.npcs.find(n => n.id === q.giver);
         if (npc && this.player) hint = ` (${Math.round(this.player.position.distanceTo(npc.position))}m)`;
+        else { const c = this.npcCity(q.giver); if (c && c.id !== this.world.city.id) hint = ` (à ${c.name} — prenez le Téléporteur)`; }
       } else if (q.type === 'gate') {
-        const g = this.gates.find(g => !this.unlockedGates.has(g.id)) || this.gates[0];
-        if (g && this.player) hint = ` · Portail ${g.name} (${Math.round(this.player.position.distanceTo(g.mesh.position))}m)`;
+        const g = this.world.gates[0];
+        if (g && this.player) hint = ` · Portail ${g.name} (${Math.round(this.player.position.distanceTo(g.position))}m)`;
       } else if (q.type === 'boss' || q.type === 'kills' || q.type === 'clear') {
         const g = this.nearestGate(this.player.position);
-        if (g) hint = ` · Donjon proche: ${g.name} (${Math.round(this.player.position.distanceTo(g.mesh.position))}m)`;
+        if (g) hint = ` · Donjon proche: ${g.name} (${Math.round(this.player.position.distanceTo(g.position))}m)`;
       }
     } else if (q.type === 'clear' || q.type === 'boss' || q.type === 'kills') {
       hint = ' · Donjon en cours';
@@ -98,7 +101,7 @@ export default {
       c.beginPath(); c.moveTo(cx, (38) * scale + cz); c.lineTo(cx, h); c.stroke();
       // PNJ
       for (const n of this.npcs) {
-        c.fillStyle = n.state === 'ready' ? '#22c55e' : (n.state === 'active' ? '#38bdf8' : '#facc15');
+        c.fillStyle = n.kind === 'warp' ? '#818cf8' : (n.state === 'ready' ? '#22c55e' : (n.state === 'active' ? '#38bdf8' : '#facc15'));
         const x = n.position.x * scale + cx;
         const z = n.position.z * scale + cz;
         c.fillRect(x - 2, z - 2, 4, 4);
@@ -128,11 +131,11 @@ export default {
         const npc = this.npcs.find(n => n.id === q.giver);
         if (npc) obj = { x: npc.position.x, z: npc.position.z, color: q.ready ? '#22c55e' : '#facc15' };
       } else if (q.type === 'gate') {
-        const g = this.gates.find(g => !this.unlockedGates.has(g.id)) || this.gates[0];
-        if (g) obj = { x: g.mesh.position.x, z: g.mesh.position.z, color: '#a78bfa' };
+        const g = this.world.gates[0];
+        if (g) obj = { x: g.position.x, z: g.position.z, color: '#a78bfa' };
       } else {
         const g = this.nearestGate(this.player.position);
-        if (g) obj = { x: g.mesh.position.x, z: g.mesh.position.z, color: '#f472b6' };
+        if (g) obj = { x: g.position.x, z: g.position.z, color: '#f472b6' };
       }
     }
     if (obj) {
@@ -189,7 +192,7 @@ export default {
       c.fillText('QUARTIER OUEST', 24, (cz + 10));
       c.fillText('QUARTIER EST', 500, (cz + 10));
       for (const n of this.npcs) {
-        c.fillStyle = n.state === 'ready' ? '#22c55e' : (n.state === 'active' ? '#38bdf8' : '#facc15');
+        c.fillStyle = n.kind === 'warp' ? '#818cf8' : (n.state === 'ready' ? '#22c55e' : (n.state === 'active' ? '#38bdf8' : '#facc15'));
         const x = n.position.x * scale + cx;
         const z = n.position.z * scale + cz;
         c.fillRect(x - 4, z - 4, 8, 8);
@@ -239,6 +242,8 @@ export default {
     }
 
     c.fillStyle = '#ffffff'; c.font = '14px sans-serif';
-    c.fillText(this.inDungeon ? ('Donjon Niveau ' + this.dungeonLevel + ' - sortie = portail') : 'Carte de la ville (M) - routes, quartiers, PNJ, portails', 10, 20);
+    c.fillText(this.inDungeon
+      ? ('Donjon « ' + (this.dungeonName || this.dungeonLevel) + ' » Niv. ' + this.dungeonLevel + ' - sortie = portail')
+      : ('Carte de ' + this.world.city.name + ' (M) - violet = teleporteur vers les autres villes'), 10, 20);
   }
 };

@@ -2,19 +2,6 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { dungeonTheme } from './Dungeon.js';
 
-// Portails de donjon répartis dans la ville (niveaux progressifs).
-// Placés sur des places dégagées de différents quartiers.
-export const GATE_DEFS = [
-  { id: 'east', name: "Faille du Centre-Est", x: 60, z: 0, level: 1 },
-  { id: 'south', name: 'Faille du Quartier Sud', x: 0, z: 60, level: 2 },
-  { id: 'west', name: "Faille de l'Ouest", x: -60, z: 0, level: 3 },
-  { id: 'market', name: 'Faille du Marché', x: 120, z: 90, level: 4 },
-  { id: 'north', name: 'Faille du Nord', x: 0, z: -60, level: 6 },
-  { id: 'river', name: 'Faille du Port', x: 120, z: 150, level: 7 },
-  { id: 'park', name: 'Faille du Parc', x: -120, z: -120, level: 9 },
-  { id: 'tower', name: 'Faille de la Tour', x: -150, z: 150, level: 12 },
-];
-
 // Plan de la ville (mètres)
 const ROAD_CENTERS = [-150, -90, -30, 30, 90, 150]; // rues disposées autour des blocs
 const CELL_CENTERS = [-180, -120, -60, 0, 60, 120, 180]; // centres des blocs
@@ -50,6 +37,14 @@ const DN = {
   sunNoon: new THREE.Color('#fff4dc'),
   sunDawn: new THREE.Color('#ffb066'),
 };
+
+// Couleurs du cycle jour/nuit d'une ville (surcharges de `city.sky`).
+function cityDayNight(city) {
+  const dn = { ...DN };
+  const sky = city && city.sky;
+  if (sky) for (const k of Object.keys(sky)) { if (dn[k]) dn[k] = new THREE.Color(sky[k]); }
+  return dn;
+}
 
 function mulberry32(seed) {
   let a = seed >>> 0;
@@ -92,8 +87,11 @@ function makeInstanced(geo, mat, items, opts = {}) {
 }
 
 export class World {
-  constructor(scene) {
+  constructor(scene, city = null) {
     this.scene = scene;
+    this.city = city || { id: 'seoul', name: 'Séoul', gates: [], palette: {}, seed: 0 };
+    this.palette = { ground: '#2a2d36', road: '#1b1d24', sidewalk: '#676c76', plaza: '#4a4e59', border: 0x6a6f7c, ...(this.city.palette || {}) };
+    this.dn = cityDayNight(this.city);
     this.size = 420;
     this.gates = [];
     this.props = [];
@@ -199,26 +197,26 @@ export class World {
     if (this.sun) {
       this.sun.position.set(dx * 150, Math.max(0.06, dy) * 150, dz * 150);
       this.sun.intensity = day * 1.3;
-      this.sun.color.copy(DN.sunNoon).lerp(DN.sunDawn, Math.max(0, 1 - h * 2.2));
+      this.sun.color.copy(this.dn.sunNoon).lerp(this.dn.sunDawn, Math.max(0, 1 - h * 2.2));
     }
     if (this.moon) {
       this.moon.position.set(-dx * 120, Math.max(0.25, -dy) * 100, -dz * 120);
       this.moon.intensity = (1 - day) * 0.45;
     }
     if (this.amb) {
-      this.amb.color.copy(DN.ambNight).lerp(DN.ambDay, day);
+      this.amb.color.copy(this.dn.ambNight).lerp(this.dn.ambDay, day);
       this.amb.intensity = 0.22 + day * 0.2;
     }
     if (this.hemi) {
-      this.hemi.color.copy(DN.hemiSkyNight).lerp(DN.hemiSkyDay, day);
-      this.hemi.groundColor.copy(DN.hemiGroundNight).lerp(DN.hemiGroundDay, day);
+      this.hemi.color.copy(this.dn.hemiSkyNight).lerp(this.dn.hemiSkyDay, day);
+      this.hemi.groundColor.copy(this.dn.hemiGroundNight).lerp(this.dn.hemiGroundDay, day);
       this.hemi.intensity = 0.3 + day * 0.35;
     }
-    if (this.scene.fog) this.scene.fog.color.copy(DN.fogNight).lerp(DN.fogDay, day);
+    if (this.scene.fog) this.scene.fog.color.copy(this.dn.fogNight).lerp(this.dn.fogDay, day);
     if (this.skyMat) {
       const u = this.skyMat.uniforms;
-      u.topColor.value.copy(DN.skyTopNight).lerp(DN.skyTopDay, day);
-      u.horizonColor.value.copy(DN.skyHorizonNight).lerp(DN.skyHorizonDay, day).lerp(DN.skyDusk, warm * 0.9);
+      u.topColor.value.copy(this.dn.skyTopNight).lerp(this.dn.skyTopDay, day);
+      u.horizonColor.value.copy(this.dn.skyHorizonNight).lerp(this.dn.skyHorizonDay, day).lerp(this.dn.skyDusk, warm * 0.9);
     }
     if (this.stars) this.stars.material.opacity = (1 - day) * 0.95;
     if (this.sunDisc) {
@@ -269,7 +267,7 @@ export class World {
   buildGround() {
     const geo = new THREE.PlaneGeometry(this.size, this.size);
     geo.rotateX(-Math.PI / 2);
-    const tex = this.makeNoiseTexture('#2a2d36', 9000, 512);
+    const tex = this.makeNoiseTexture(this.palette.ground, 9000, 512);
     tex.repeat.set(18, 18);
     const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.94, metalness: 0.03 });
     const mesh = new THREE.Mesh(geo, mat);
@@ -279,10 +277,10 @@ export class World {
   }
 
   buildRoads() {
-    const roadTex = this.makeNoiseTexture('#1b1d24', 7000, 512);
+    const roadTex = this.makeNoiseTexture(this.palette.road, 7000, 512);
     roadTex.repeat.set(2, 24);
     const roadMat = new THREE.MeshStandardMaterial({ map: roadTex, roughness: 0.9, metalness: 0.05 });
-    const walkTex = this.makeNoiseTexture('#676c76', 5000, 256);
+    const walkTex = this.makeNoiseTexture(this.palette.sidewalk, 5000, 256);
     walkTex.repeat.set(2, 80);
     const walkMat = new THREE.MeshStandardMaterial({ map: walkTex, roughness: 0.88, metalness: 0.03 });
     const L = this.size;
@@ -562,7 +560,7 @@ export class World {
 
   // ---------- Place centrale (apparition, PNJ, fontaine) ----------
   buildPlaza() {
-    const tileTex = this.makeNoiseTexture('#4a4e59', 1500, 128);
+    const tileTex = this.makeNoiseTexture(this.palette.plaza, 1500, 128);
     tileTex.repeat.set(14, 14);
     const plazaMat = new THREE.MeshStandardMaterial({ map: tileTex, roughness: 0.88, metalness: 0.03 });
     const plaza = new THREE.Mesh(new THREE.PlaneGeometry(44, 44), plazaMat);
@@ -571,7 +569,7 @@ export class World {
     plaza.receiveShadow = true;
     this.scene.add(plaza);
     // bordure claire autour de la place
-    const borderMat = new THREE.MeshStandardMaterial({ color: 0x6a6f7c, roughness: 0.85 });
+    const borderMat = new THREE.MeshStandardMaterial({ color: this.palette.border, roughness: 0.85 });
     for (const s of [-1, 1]) {
       const b1 = new THREE.Mesh(new THREE.BoxGeometry(46, 0.2, 1.2), borderMat);
       b1.position.set(0, 0.1, s * 22.4);
@@ -1020,7 +1018,7 @@ export class World {
   }
 
   buildGates() {
-    for (const def of GATE_DEFS) this.addGate({ ...def });
+    for (const def of (this.city.gates || [])) this.addGate({ ...def });
   }
 
   removeGate(id) {
@@ -1034,7 +1032,7 @@ export class World {
 
   resetGates() {
     for (const g of [...this.gates]) this.removeGate(g.id);
-    for (const def of GATE_DEFS) this.addGate({ ...def });
+    for (const def of (this.city.gates || [])) this.addGate({ ...def });
   }
 
   // Applique l'état sauvegardé : portails restants (avec leur niveau) et portails en attente de réapparition.
@@ -1043,7 +1041,7 @@ export class World {
     const savedIds = new Set(savedGates.map((g) => g.id));
     for (const g of [...this.gates]) if (!savedIds.has(g.id)) this.removeGate(g.id);
     for (const sg of savedGates) {
-      const base = GATE_DEFS.find((d) => d.id === sg.id);
+      const base = (this.city.gates || []).find((d) => d.id === sg.id);
       if (!base) continue;
       const level = Math.max(1, Math.floor(sg.level || base.level));
       if (level !== base.level) {
@@ -1109,6 +1107,12 @@ export class World {
   }
 
   async loadCityKit() {
+    if (this._kitPromise) return this._kitPromise;
+    this._kitPromise = this._loadCityKit();
+    return this._kitPromise;
+  }
+
+  async _loadCityKit() {
     const loader = new GLTFLoader();
     const maxAniso = (this.renderer && this.renderer.capabilities) ? this.renderer.capabilities.getMaxAnisotropy() : 8;
     const load = (url) => new Promise((resolve) => loader.load(url, (g) => resolve(g.scene), undefined, () => resolve(null)));
@@ -1275,8 +1279,8 @@ export class World {
     let placed = 0;
     for (const slot of (this.buildingSlots || [])) {
       const pal = slotPalettes[slot.district] || slotPalettes.outer;
-      // choix déterministe par position
-      const idx = Math.abs(Math.floor((slot.x * 73856093) ^ (slot.z * 19349663))) % pal.length;
+      // choix déterministe par position et par ville
+      const idx = Math.abs((Math.floor((slot.x * 73856093) ^ (slot.z * 19349663)) + (this.city.seed || 0) * 7919)) % pal.length;
       const url = pal[idx];
       const src = paletteLoaded[url];
       if (!src) continue;

@@ -17,6 +17,7 @@ export class SaveLoadSystem {
             y: player.position.y,
             z: player.position.z,
             yaw: player.yaw ?? 0,
+            city: player.city,
             // Ne jamais sauvegarder un personnage mort : la sauvegarde doit toujours
             // pouvoir être reprise (handleDeath() sauvegarde juste après le décès).
             hp: levelSystem.points.hp > 0 ? levelSystem.points.hp : levelSystem.maxHp(),

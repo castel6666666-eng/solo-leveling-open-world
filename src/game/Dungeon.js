@@ -1,11 +1,16 @@
 import * as THREE from 'three';
 
 // Ambiances de donjon selon le niveau (couleur du portail, de la roche, de la lumière)
+// Chaque thème est un type de donjon avec sa taille propre (rx, rz).
 export const DUNGEON_THEMES = [
-  { key: 'violet', portal: 0x7c3aed, accent: 0xc084fc, light: 0xb388ff, ambient: 0x4a3d6a, sky: 0x9a88cc, rock: 0x625c78, floor: 0x2a2638, fog: 0x0a0714 },
-  { key: 'bleu', portal: 0x0ea5e9, accent: 0x7dd3fc, light: 0x60c8ff, ambient: 0x2e4a66, sky: 0x88b8e0, rock: 0x52606f, floor: 0x1f2a33, fog: 0x050b12 },
-  { key: 'orange', portal: 0xf97316, accent: 0xfbbf24, light: 0xffa040, ambient: 0x5a3a24, sky: 0xd0a070, rock: 0x6e5c4a, floor: 0x342a20, fog: 0x120a04 },
-  { key: 'rouge', portal: 0xef4444, accent: 0xf87171, light: 0xff5544, ambient: 0x5a2424, sky: 0xd08080, rock: 0x60464a, floor: 0x30201f, fog: 0x140404 },
+  { key: 'violet', name: "Crypte d'Ombre", portal: 0x7c3aed, accent: 0xc084fc, light: 0xb388ff, ambient: 0x4a3d6a, sky: 0x9a88cc, rock: 0x625c78, floor: 0x2a2638, fog: 0x0a0714, rx: 30, rz: 48 },
+  { key: 'bleu', name: 'Grotte de Glace', portal: 0x0ea5e9, accent: 0x7dd3fc, light: 0x60c8ff, ambient: 0x2e4a66, sky: 0x88b8e0, rock: 0x52606f, floor: 0x1f2a33, fog: 0x050b12, rx: 28, rz: 46 },
+  { key: 'orange', name: 'Caverne Volcanique', portal: 0xf97316, accent: 0xfbbf24, light: 0xffa040, ambient: 0x5a3a24, sky: 0xd0a070, rock: 0x6e5c4a, floor: 0x342a20, fog: 0x120a04, rx: 32, rz: 44 },
+  { key: 'rouge', name: 'Forteresse de Sang', portal: 0xef4444, accent: 0xf87171, light: 0xff5544, ambient: 0x5a2424, sky: 0xd08080, rock: 0x60464a, floor: 0x30201f, fog: 0x140404, rx: 30, rz: 50 },
+  { key: 'vert', name: 'Jungle Maudite', portal: 0x16a34a, accent: 0x86efac, light: 0x60ff90, ambient: 0x2a4a30, sky: 0x88c898, rock: 0x4a6050, floor: 0x1c2a20, fog: 0x04100a, rx: 29, rz: 47 },
+  { key: 'or', name: 'Temple Doré', portal: 0xd97706, accent: 0xfde68a, light: 0xffd060, ambient: 0x5a4a20, sky: 0xe0c070, rock: 0x7a6a40, floor: 0x3a2e18, fog: 0x140e02, rx: 31, rz: 45 },
+  { key: 'abysse', name: "Abîme de Cristal", portal: 0x06b6d4, accent: 0x67e8f9, light: 0x40e0ff, ambient: 0x1e4a5a, sky: 0x70c8e0, rock: 0x3e5a68, floor: 0x16303a, fog: 0x020a10, rx: 28, rz: 49 },
+  { key: 'sombre', name: 'Sanctuaire du Monarque', portal: 0x4f46e5, accent: 0x818cf8, light: 0x9090ff, ambient: 0x2a2548, sky: 0x6a68a0, rock: 0x3c3a52, floor: 0x14121f, fog: 0x03020a, rx: 33, rz: 50 },
 ];
 
 export function dungeonTheme(level = 1) {
@@ -16,18 +21,19 @@ export function dungeonTheme(level = 1) {
 // Grotte de donjon séparée de la ville : les monstres n'existent qu'ici.
 // Le boss de fin se trouve tout au fond de la grotte (nord), loin de l'entrée.
 export class Dungeon {
-  constructor(level = 1) {
+  constructor(level = 1, name = '') {
     this.level = level;
     this.theme = dungeonTheme(level);
+    this.name = name || this.theme.name;
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(this.theme.fog);
     this.scene.fog = new THREE.FogExp2(this.theme.fog, 0.015);
     this.size = 112;
     this.centerZ = -18;
-    this.rx = 30;
-    this.rz = 48;
+    this.rx = this.theme.rx || 30;
+    this.rz = this.theme.rz || 48;
     this.exitZ = 34.2;
-    this.bossPosition = new THREE.Vector3(0, 0, -58);
+    this.bossPosition = new THREE.Vector3(0, 0, this.centerZ - this.rz + 8);
     this.colliders = [];
     this.gates = [];
     this.time = 0;

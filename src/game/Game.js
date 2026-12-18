@@ -10,7 +10,8 @@ import { Player } from './Player.js';
 import { Enemy } from './Enemy.js';
 import { ShadowAlly } from './ShadowAlly.js';
 import { Dungeon } from './Dungeon.js';
-import { Npc, NPC_DEFS } from './Npc.js';
+import { Npc } from './Npc.js';
+import { CITY_DEFS } from '../domain/definitions/cities.js';
 import { Input } from './Input.js';
 import { LevelSystem } from './LevelSystem.js';
 import { QuestSystem } from './QuestSystem.js';
@@ -98,7 +99,13 @@ export class Game {
       this.scene.backgroundIntensity = 0.25;
       tex.dispose();
       pm.dispose();
+      this.envTexture = env;
+      for (const rec of Object.values(this.cities || {})) {
+        rec.scene.environment = env;
+        rec.scene.environmentIntensity = 0.2;
+      }
     });
+    this.envTexture = this.scene.environment;
 
     this.cityScene = this.scene;
     this.composer = new EffectComposer(this.renderer);
@@ -129,8 +136,14 @@ export class Game {
       else this.togglePause();
     };
 
-    this.world = new World(this.scene);
-    this.world.renderer = this.renderer;
+    // Villes : chacune a sa scène, son décor, ses PNJ et ses portails de donjon.
+    this.cities = {};
+    this.citySaveStates = {};
+    this.cityId = CITY_DEFS[0].id;
+    const firstCity = this._buildCity(CITY_DEFS[0], this.scene);
+    this.world = firstCity.world;
+    this.cityScene = firstCity.scene;
+    this.npcs = firstCity.npcs;
     // Modèle du joueur : le rôdeur.
     try { this.player = new Player(this.scene, this.world, this.levelSystem, this.input, this.models.hoodedRogue || this.models.hero, this.audio); } catch (e) { console.error('Player error:', e); this.player = new Player(this.scene, this.world, this.levelSystem, this.input, null, this.audio); }
 
@@ -141,13 +154,12 @@ export class Game {
     this.dungeon = new Dungeon(1);
     this.dungeonScene = this.dungeon.scene;
     this.dungeonLevel = 1;
+    this.dungeonName = '';
+    this.dungeonReturn = null;
     this.currentGateId = null;
     this.collapseTimer = 0;
-    this.gateRespawns = [];
-    this.npcs = [];
     this.nearNpc = null;
     this.activeNpc = null;
-    this.spawnNpcs();
     this.shadows = [];
 
     this.messageTimer = 0;
@@ -359,10 +371,77 @@ export class Game {
     btn.style.display = save ? 'inline-block' : 'none';
   }
 
-  spawnNpcs() {
-    for (const def of NPC_DEFS) {
-      this.npcs.push(new Npc(this.cityScene, this.world, def, this.models));
+  // Construit une ville (scène + décor + PNJ) et la garde en mémoire.
+  _buildCity(def, scene = null) {
+    if (this.cities[def.id]) return this.cities[def.id];
+    const s = scene || new THREE.Scene();
+    if (this.envTexture) {
+      s.environment = this.envTexture;
+      s.environmentIntensity = 0.2;
     }
+    const world = new World(s, def);
+    world.renderer = this.renderer;
+    const npcs = (def.npcs || []).map((n) => new Npc(s, world, n, this.models));
+    const rec = { def, scene: s, world, npcs, respawns: [] };
+    this.cities[def.id] = rec;
+    return rec;
+  }
+
+  // Récupère une ville ; la construit au premier voyage et applique son état sauvegardé.
+  _getCity(id) {
+    let rec = this.cities[id];
+    if (!rec) {
+      const def = CITY_DEFS.find((c) => c.id === id) || CITY_DEFS[0];
+      rec = this._buildCity(def);
+      if (this.citySaveStates[id]) {
+        this._applyCityState(rec, this.citySaveStates[id]);
+        delete this.citySaveStates[id];
+      }
+      if (def.id !== CITY_DEFS[0].id) rec.world.loadCityKit().catch((e) => console.warn('city-kit:', e));
+    }
+    return rec;
+  }
+
+  _applyCityState(rec, state) {
+    rec.world.applyGateState(state.gates || []);
+    rec.respawns = (state.respawns || []).map((r) => ({ def: { ...r.def }, timer: Math.max(1, r.timer || 5) }));
+  }
+
+  // Bascule la scène active sur une ville (sans déplacer le joueur).
+  _switchCity(id) {
+    const rec = this._getCity(id);
+    if (this.player.mesh.parent) this.player.mesh.parent.remove(this.player.mesh);
+    rec.scene.add(this.player.mesh);
+    this.cityId = rec.def.id;
+    this.world = rec.world;
+    this.cityScene = rec.scene;
+    this.npcs = rec.npcs;
+    this.scene = rec.scene;
+    if (this.renderPass) this.renderPass.scene = rec.scene;
+    this.player.world = rec.world;
+    return rec;
+  }
+
+  // Voyage entre villes via le PNJ téléporteur.
+  travelTo(cityId) {
+    if (this.inDungeon) return;
+    const def = CITY_DEFS.find((c) => c.id === cityId);
+    if (!def) return;
+    if (cityId === this.cityId) { this.closeDialog(); return; }
+    this.closeDialog();
+    this.clearShadows();
+    this.clearDropsAndProjectiles();
+    this._switchCity(cityId);
+    this.player.spawn();
+    this.player.yaw = 0;
+    this.player.velocity.set(0, 0, 0);
+    this.player.mesh.rotation.y = 0;
+    this.transitionCooldown = 1.5;
+    this.setMessage(`Bienvenue à ${def.name} — ${def.subtitle}`, 3);
+    this.audio.play('portal');
+    this.updateHUD();
+    this.updateQuestHUD();
+    this.saveGame();
   }
 
   clearEnemies() {
@@ -439,9 +518,12 @@ export class Game {
     this.clearDropsAndProjectiles();
     this.currentGateId = gate.id;
     this.dungeonLevel = gate.level;
+    this.dungeonName = gate.name;
+    // Mémorise la ville et la sortie pour le retour.
+    this.dungeonReturn = { cityId: this.cityId, x: gate.position.x, z: gate.position.z + 13 };
     this.collapseTimer = 0;
     this.disposeDungeon();
-    this.dungeon = new Dungeon(gate.level);
+    this.dungeon = new Dungeon(gate.level, gate.name);
     this.dungeonScene = this.dungeon.scene;
     this.inDungeon = true;
     this.scene = this.dungeonScene;
@@ -457,7 +539,7 @@ export class Game {
     this.dungeonWaveTimer = 35;
     this.spawnDungeonWave(true);
     this.audio.play('portal');
-    this.setMessage(`Donjon Niveau ${gate.level} — ${gate.name} : le portail se referme derrière vous`, 3);
+    this.setMessage(`Donjon « ${gate.name} » — Niveau ${gate.level} : le portail se referme derrière vous`, 3);
     this.updateHUD();
   }
 
@@ -490,7 +572,7 @@ export class Game {
       if (gate) {
         this.world.removeGate(gateId);
         def = { id: gate.id, name: gate.name, x: gate.position.x, z: gate.position.z, level: level + 1 };
-        this.gateRespawns.push({ def, timer: 8 });
+        this.cities[this.cityId].respawns.push({ def, timer: 8 });
       }
     }
     this.currentGateId = null;
@@ -500,18 +582,20 @@ export class Game {
     // (géométries/matériaux/textures) au lieu de la garder en mémoire.
     this.disposeDungeon();
     this.setMessage(def
-      ? `Donjon Niveau ${level} vaincu ! Une nouvelle faille plus dure s'ouvrira dans quelques secondes...`
-      : `Donjon Niveau ${level} vaincu !`, 4);
+      ? `Donjon « ${this.dungeonName || level} » vaincu ! Une nouvelle faille plus dure s'ouvrira dans quelques secondes...`
+      : `Donjon « ${this.dungeonName || level} » vaincu !`, 4);
     this.saveGame();
   }
 
   updateGateRespawns(dt) {
-    for (let i = this.gateRespawns.length - 1; i >= 0; i--) {
-      const r = this.gateRespawns[i];
+    const rec = this.cities[this.cityId];
+    if (!rec) return;
+    for (let i = rec.respawns.length - 1; i >= 0; i--) {
+      const r = rec.respawns[i];
       r.timer -= dt;
       if (r.timer <= 0) {
-        this.gateRespawns.splice(i, 1);
-        this.world.addGate({ ...r.def });
+        rec.respawns.splice(i, 1);
+        rec.world.addGate({ ...r.def });
         this.setMessage(`Nouvelle faille ouverte : ${r.def.name} — Niveau ${r.def.level} (plus dure !)`, 3.5);
         this.audio.play('portal');
       }
@@ -521,15 +605,13 @@ export class Game {
   returnToCity(showMessage = true) {
     this.clearEnemies();
     this.clearDropsAndProjectiles();
+    this.clearShadows();
     this.inDungeon = false;
-    if (this.player.mesh.parent) this.player.mesh.parent.remove(this.player.mesh);
-    this.cityScene.add(this.player.mesh);
-    this.scene = this.cityScene;
-    if (this.renderPass) this.renderPass.scene = this.cityScene;
-    this.player.world = this.world;
-    const eastGate = this.world.gates.find((g) => g.id === 'east') || { position: { x: 60, z: 0 } };
-    const sx = eastGate.position.x;
-    const sz = eastGate.position.z + 13;
+    // Retour dans la ville d'où le joueur est entré dans le donjon.
+    const ret = this.dungeonReturn || { cityId: this.cityId, x: 0, z: 0 };
+    const rec = this._switchCity(ret.cityId);
+    const sx = typeof ret.x === 'number' ? ret.x : 0;
+    const sz = typeof ret.z === 'number' ? ret.z : 0;
     this.player.position.set(sx, this.world.heightAt(sx, sz), sz);
     this.player.yaw = Math.PI;
     this.player.velocity.set(0, 0, 0);
@@ -537,7 +619,7 @@ export class Game {
     this.player.mesh.rotation.y = 0;
     this.transitionCooldown = 1.5;
     if (showMessage) {
-      this.setMessage('Retour en ville', 2);
+      this.setMessage(`Retour à ${rec.def.name}`, 2);
       this.audio.play('portal');
     }
     this.updateHUD();
@@ -594,12 +676,52 @@ export class Game {
     if (!npc || !this.dialogBodyEl) return;
     this.dialogNameEl.textContent = npc.name;
     if (npc.kind === 'quest') this.renderQuestDialog();
+    else if (npc.kind === 'warp') this.renderWarpDialog();
     else this.renderShopDialog();
   }
 
+  // Téléporteur : liste des autres villes.
+  renderWarpDialog() {
+    const cur = this.world.city;
+    const rows = CITY_DEFS.filter((c) => c.id !== cur.id).map((c) => {
+      const levels = c.gates.map((g) => g.level);
+      const min = Math.min(...levels);
+      const max = Math.max(...levels);
+      return `<div class="shop-row"><div class="shop-info"><b style="color:#c4b5fd">${c.name}</b> <span class="shop-stat">${c.subtitle}</span><br><span class="shop-desc">${c.desc || ''}</span><br><span class="shop-desc">Donjons : Niv. ${min} à ${max} (${c.gates.length})</span></div><div class="shop-buy"><button class="btn small warp-btn" data-city="${c.id}">Voyager</button></div></div>`;
+    }).join('');
+    this.dialogBodyEl.innerHTML =
+      `<p class="npc-text">Téléportation depuis ${cur.name}. Où voulez-vous aller ?</p>` +
+      `<div class="shop-list">${rows}</div>`;
+    this.dialogBodyEl.querySelectorAll('.warp-btn').forEach((btn) => {
+      btn.addEventListener('click', () => this.travelTo(btn.dataset.city));
+    });
+  }
+
   npcName(id) {
-    const n = this.npcs.find((x) => x.id === id);
-    return n ? n.name : 'donneur de quête';
+    for (const rec of Object.values(this.cities)) {
+      const n = rec.npcs.find((x) => x.id === id);
+      if (n) return n.name;
+    }
+    for (const c of CITY_DEFS) {
+      const d = (c.npcs || []).find((x) => x.id === id);
+      if (d) return d.name;
+    }
+    return 'donneur de quête';
+  }
+
+  // Ville où se trouve un PNJ (utile quand la quête renvoie dans une autre ville).
+  npcCity(id) {
+    return CITY_DEFS.find((c) => (c.npcs || []).some((n) => n.id === id)) || null;
+  }
+
+  nearestGate(pos) {
+    let best = null;
+    let bestDist = Infinity;
+    for (const g of this.world.gates) {
+      const d = pos.distanceTo(g.position);
+      if (d < bestDist) { bestDist = d; best = g; }
+    }
+    return best;
   }
 
   renderQuestDialog() {
@@ -633,7 +755,7 @@ export class Game {
       gate: "Approchez-vous d'un portail de donjon en ville pour le repérer.",
       boss: "Le boss vous attend tout au fond de la grotte. Le vaincre fait s'effondrer le donjon et une faille plus dure réapparaît.",
       equip: 'Ouvrez l\'inventaire (I) et équipez des pièces sur le mannequin.',
-      bosslevel: 'Les failles de l\'Ouest (niveau 3) et du Nord (niveau 6) sont plus dures. Les failles gagnent un niveau à chaque boss vaincu.',
+      bosslevel: 'Les autres villes, accessibles par le Téléporteur, ont des failles plus dures. Chaque faille gagne un niveau à chaque boss vaincu.',
     };
     if (!q.accepted) {
       this.dialogBodyEl.innerHTML =
@@ -813,10 +935,12 @@ export class Game {
     this.state = 'playing';
     this.levelSystem.reset();
     this.player.stats = this.levelSystem;
-    this.world.resetGates();
-    this.gateRespawns = [];
+    for (const rec of Object.values(this.cities)) { rec.world.resetGates(); rec.respawns = []; }
+    this.citySaveStates = {};
     this.currentGateId = null;
     this.collapseTimer = 0;
+    this.dungeonReturn = null;
+    this.dungeonName = '';
     // Toujours repartir d'un état propre : fromSave() ne remplace que les champs
     // présents dans la sauvegarde et ne doit pas laisser fuir la partie précédente.
     this.inventory = new Inventory();
@@ -834,13 +958,24 @@ export class Game {
           if (Array.isArray(save.actionAuto)) { this.actionAuto = save.actionAuto.slice(0, 12); while (this.actionAuto.length < 12) this.actionAuto.push(false); }
           if (save.dungeons) {
             const dg = save.dungeons;
-            this.world.applyGateState(dg.gates || []);
-            this.gateRespawns = (dg.respawns || []).map((r) => ({ def: { ...r.def }, timer: Math.max(1, r.timer || 5) }));
+            if (dg.cities && typeof dg.cities === 'object') {
+              for (const [cid, state] of Object.entries(dg.cities)) {
+                if (this.cities[cid]) this._applyCityState(this.cities[cid], state || {});
+                else this.citySaveStates[cid] = state || {};
+              }
+            } else if (Array.isArray(dg.gates)) {
+              // Ancienne sauvegarde : portails d'une seule ville (Séoul).
+              const first = this.cities[CITY_DEFS[0].id];
+              if (first) this._applyCityState(first, { gates: dg.gates, respawns: dg.respawns || [] });
+            }
           }
           this.renderActionBar();
         }
       } catch (e) { console.error(e); }
     }
+    // Ville de départ : celle de la sauvegarde, sinon Séoul.
+    const savedCity = loadSave && save && save.player && save.player.city;
+    this._switchCity(CITY_DEFS.some((c) => c.id === savedCity) ? savedCity : CITY_DEFS[0].id);
     if (loadSave && save && save.player) {
       const p = save.player;
       this.player.position.set(p.x || 0, p.y || 0, p.z || 0);
@@ -929,9 +1064,18 @@ export class Game {
 
 
   saveGame() {
+    const ret = this.dungeonReturn || { cityId: this.cityId, x: 0, z: 0 };
     const playerRef = this.inDungeon
-      ? { position: new THREE.Vector3(60, 0, 13), yaw: Math.PI }
-      : this.player;
+      ? { position: new THREE.Vector3(ret.x, 0, ret.z), yaw: Math.PI, city: ret.cityId }
+      : { position: this.player.position, yaw: this.player.yaw, city: this.cityId };
+    const cities = {};
+    for (const [cid, rec] of Object.entries(this.cities)) {
+      cities[cid] = {
+        gates: rec.world.gates.map((g) => ({ id: g.id, level: g.level })),
+        respawns: rec.respawns.map((r) => ({ def: { ...r.def }, timer: r.timer })),
+      };
+    }
+    for (const [cid, state] of Object.entries(this.citySaveStates)) if (!cities[cid]) cities[cid] = state;
     this.saveSystem.saveGame({
       levelSystem: this.levelSystem,
       inventory: this.inventory,
@@ -939,10 +1083,7 @@ export class Game {
       player: playerRef,
       actionBar: this.actionBar,
       actionAuto: this.actionAuto,
-      dungeons: {
-        gates: this.world.gates.map((g) => ({ id: g.id, level: g.level })),
-        respawns: this.gateRespawns.map((r) => ({ def: { ...r.def }, timer: r.timer })),
-      },
+      dungeons: { cities },
     });
   }
 

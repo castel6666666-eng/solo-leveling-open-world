@@ -1,15 +1,8 @@
 import * as THREE from 'three';
 import { cloneModel } from './ModelLoader.js';
 
-// PNJ de la ville : 4 donneurs de quêtes (histoire) + 1 marchand.
-// Les positions sont dans la place centrale (autour du point d'apparition).
-export const NPC_DEFS = [
-  { id: 'guild', kind: 'quest', name: 'Go Gun-Hee (Président)', x: 0, z: -13, yaw: 0, tint: 0x9fb4ff },
-  { id: 'scout', kind: 'quest', name: 'Cha Hae-In (Chasseuse S)', x: -10, z: -8, yaw: 0.9, tint: 0xffd0a0 },
-  { id: 'smith', kind: 'quest', name: 'Baek Yoon-Ho (Chef de guilde)', x: 10, z: -8, yaw: -0.9, tint: 0xffa07a },
-  { id: 'veteran', kind: 'quest', name: 'Woo Jin-Chul (Enquêteur)', x: -15, z: 2, yaw: 1.7, tint: 0xb8ffcf },
-  { id: 'merchant', kind: 'merchant', name: 'Yoo Jin-Ho (Marchand)', x: 7, z: 4, yaw: Math.PI + 0.6, tint: 0x9dffb0 },
-];
+// PNJ de ville : donneurs de quêtes (Séoul), marchand et téléporteur entre villes.
+// Les définitions sont dans src/domain/definitions/cities.js.
 
 function makeLabelSprite(text) {
   const canvas = document.createElement('canvas');
@@ -71,7 +64,7 @@ export class Npc {
     scene.add(this.label);
 
     // Anneau au sol
-    const ringColor = this.kind === 'quest' ? 0xfacc15 : 0xfbbf24;
+    const ringColor = this.kind === 'quest' ? 0xfacc15 : (this.kind === 'warp' ? 0x818cf8 : 0xfbbf24);
     this.ringMat = new THREE.MeshBasicMaterial({ color: ringColor, transparent: true, opacity: 0.55, side: THREE.DoubleSide });
     const ring = new THREE.Mesh(new THREE.RingGeometry(0.95, 1.2, 28), this.ringMat);
     ring.rotation.x = -Math.PI / 2;
@@ -81,6 +74,7 @@ export class Npc {
 
     this.phase = Math.random() * Math.PI * 2;
     if (this.kind === 'merchant') this.setState('merchant');
+    else if (this.kind === 'warp') this.setState('warp');
   }
 
   buildMesh(models) {
@@ -167,6 +161,7 @@ export class Npc {
       active: 0x38bdf8,
       ready: 0x22c55e,
       merchant: 0xfbbf24,
+      warp: 0x818cf8,
     };
     const hex = colors[state];
     if (hex === undefined) {
