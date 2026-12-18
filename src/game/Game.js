@@ -1602,7 +1602,9 @@ export class Game {
 
   // Mort d'un ennemi : XP et progression des quÃªtes (les rÃ©compenses se rÃ©clament auprÃ¨s du donneur)
   onEnemyKilled(e) {
-    if (this.inDungeon && e && !e._rewardsGiven && !e.isBoss) {
+    if (!e || e._rewardsGiven) return;
+    e._rewardsGiven = true;
+    if (this.inDungeon && !e.isBoss) {
       this.dungeonKillCount = (this.dungeonKillCount || 0) + 1;
       if (this.dungeonKillGoal && this.dungeonKillCount >= this.dungeonKillGoal) {
         const boss = this.enemies.find(x => x.isBoss && x.locked);
@@ -1611,8 +1613,6 @@ export class Game {
         this.setMessage(`Objectif donjon: ${this.dungeonKillCount}/${this.dungeonKillGoal} monstres`, 1.2);
       }
     }
-    if (!e || e._rewardsGiven) return;
-    e._rewardsGiven = true;
     const levels = this.levelSystem.gainXp(e.xpReward);
     this.setMessage(`+${e.xpReward} XP`, 1.2);
     this.audio.play('enemyDie');
