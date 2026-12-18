@@ -559,6 +559,16 @@ export class Game {
     this.dungeonScene = null;
   }
 
+  dungeonRank(level = 1) {
+    const n = Math.max(1, Math.floor(level));
+    if (n <= 3) return 'E';
+    if (n <= 6) return 'D';
+    if (n <= 10) return 'C';
+    if (n <= 15) return 'B';
+    if (n <= 20) return 'A';
+    return 'S';
+  }
+
   enterDungeon(gate) {
     if (this.inDungeon || !gate) return;
     this.clearEnemies();
@@ -598,10 +608,16 @@ export class Game {
       const it = getItem(e.loot);
       if (it && this.inventory.addEntry(e.loot)) lootTxt = ` + ${it.name} (${it.rarityName}, Niv. ${it.lvl})`;
     }
+    // Extraction d'ombre (Solo Leveling) sur boss
+    let shadowTxt = '';
+    if (this.raiseShadow) {
+      this.raiseShadow(e);
+      shadowTxt = ' · Ombre extraite !';
+    }
     // Bonus d'XP pour la fin du donjon (croît avec le niveau du donjon).
     const bonusXp = 40 * this.dungeonLevel;
     const levels = this.levelSystem.gainXp(bonusXp);
-    this.setMessage(`Boss vaincu ! +${gold} or, +${bonusXp} XP${lootTxt}${levels.length ? ' · NIVEAU ' + levels[levels.length - 1] + ' !' : ''} — le donjon s'effondre...`, 3.5);
+    this.setMessage(`Boss vaincu ! +${gold} or, +${bonusXp} XP${lootTxt}${shadowTxt}${levels.length ? ' · NIVEAU ' + levels[levels.length - 1] + ' !' : ''} — le donjon s'effondre...`, 3.8);
     this.collapseTimer = 2.5;
     this.updateHUD();
     // Quêtes : donjon terminé (niveau du boss vaincu)
@@ -1144,6 +1160,8 @@ export class Game {
     }
 
     this.world.update(dt, this.inDungeon ? null : this.player.position);
+    this._dayTime = (this._dayTime || 0) + dt;
+    if (!this.inDungeon && this.world.updateDayNight) this.world.updateDayNight(this._dayTime);
     if (this.dungeon) this.dungeon.update(dt);
     // Poids de l'inventaire : au-dessus de 75%, le joueur ralentit (comme Rappelz)
     // Passif Réflexes : bonus de vitesse de déplacement.
