@@ -1545,7 +1545,7 @@ export class Game {
     let dmg = baseDmg;
     let crit = false;
     if (opts.canCrit !== false && Math.random() < this.critChance()) {
-      const critPower = this.equippedStat('critPower');
+      const critPower = this.equippedStat('critPower') + ((this.inventory.setBonuses && this.inventory.setBonuses().critPower) || 0);
       dmg *= 1.5 + (critPower * 0.01); // Force Crit augmente les dÃ©gÃ¢ts critiques
       crit = true;
     }

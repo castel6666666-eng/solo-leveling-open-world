@@ -443,9 +443,34 @@ export class Inventory {
     return b;
   }
 
+  setBonuses() {
+    const counts = {};
+    for (const k of EQUIP_SLOTS) {
+      const e = this.equipped[k]; if (!e) continue;
+      const id = e.id || '';
+      let set = null;
+      if (id.includes('shadow')) set = 'shadow';
+      else if (id.includes('monarch') || id.includes('boss')) set = 'monarch';
+      else if (id.includes('void')) set = 'void';
+      if (set) counts[set] = (counts[set] || 0) + 1;
+    }
+    let atk=0, def=0, maxHp=0, crit=0, critPower=0;
+    const s = counts.shadow || 0;
+    if (s >= 2) { atk += 4; def += 2; }
+    if (s >= 4) { atk += 8; def += 4; crit += 2; }
+    const m = counts.monarch || 0;
+    if (m >= 2) { atk += 6; def += 6; maxHp += 40; }
+    if (m >= 4) { atk += 12; def += 10; maxHp += 80; critPower += 8; }
+    const v = counts.void || 0;
+    if (v >= 2) { atk += 5; crit += 2; }
+    if (v >= 4) { atk += 10; crit += 3; critPower += 6; }
+    return { atk, def, maxHp, crit, critPower, counts };
+  }
+
   maxHpBonus() {
     let b = 0;
     for (const k of EQUIP_SLOTS) { const it = getItem(this.equipped[k]); if (it) b += it.maxHp || 0; }
+    const sb = this.setBonuses(); b += sb.maxHp || 0;
     return b;
   }
   maxMpBonus() {
