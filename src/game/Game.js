@@ -490,7 +490,8 @@ export class Game {
       atk, duration, scale: Math.min(1.25, (e.scale || 1) * 0.95), speed: boss ? 3.4 : 5.0,
     }));
     this.audio.play('shadow');
-    this.setMessage(`Ombre levÃ©e : elle combat Ã  vos cÃ´tÃ©s pendant ${duration} s !`, 1.8);
+    if (e && e.mesh) this.spawnDamageText(e.mesh.position.clone().add(new THREE.Vector3(0,2.2,0)), 'ARISE', 'crit');
+    this.setMessage(`ARISE : ombre ${_sName} extraite (${duration}s)`, 1.8);
   }
 
   clearDropsAndProjectiles() {
@@ -656,12 +657,14 @@ export class Game {
       const gate = this.world.gates.find((g) => g.id === gateId);
       if (gate) {
         this.world.removeGate(gateId);
-        def = { id: gate.id, name: gate.name, x: gate.position.x, z: gate.position.z, level: level + 1 };
-        this.cities[this.cityId].respawns.push({ def, timer: 300 }); // faille fermée, réapparition bien plus tard
+        def = null; // faille fermée définitivement (pas de respawn)
       }
     }
     this.currentGateId = null;
     this.collapseTimer = 0;
+    this.dungeonExitPortal = null;
+    this.clearEnemies();
+    this.clearDropsAndProjectiles();
     this.returnToCity(false);
     // Le joueur est de retour en ville : libÃ©rer la scÃ¨ne du donjon terminÃ©
     // (gÃ©omÃ©tries/matÃ©riaux/textures) au lieu de la garder en mÃ©moire.
