@@ -471,6 +471,9 @@ export class Game {
 
   // RelÃ¨ve l'ennemi vaincu comme ombre alliÃ©e (max 3, durÃ©e limitÃ©e).
   raiseShadow(e) {
+    const _sName = (e && (e.name || e.kind)) || 'Ombre';
+    if (!this.shadowStock) this.shadowStock = [];
+    if (e && !this.shadowStock.includes(_sName) && this.shadowStock.length < 6) this.shadowStock.push(_sName);
     if (!e || e._killedByAlly) return;
     while (this.shadows.length >= 3) {
       const old = this.shadows.shift();
