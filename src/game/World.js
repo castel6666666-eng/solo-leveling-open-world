@@ -147,6 +147,7 @@ export class World {
       this.buildPark();
       this.buildRiver();
       this.buildStreetFurniture();
+      this.buildNeonSigns();
       this.buildNamsan();
       this.buildRain();
       this.buildTraffic();
@@ -229,7 +230,8 @@ export class World {
     this.moonDisc.renderOrder = -9;
     this.scene.add(this.moonDisc);
 
-    this.scene.fog = new THREE.FogExp2(0x141c34, 0.0022);
+    const fogDensity = this.theme === 'demon' ? 0.0034 : this.theme === 'volcano' ? 0.0018 : 0.0022;
+    this.scene.fog = new THREE.FogExp2(0x141c34, fogDensity);
   }
 
   // Positionne le soleil, la lune, le ciel et les lumières selon l'heure (0 à 1).
@@ -1415,15 +1417,73 @@ export class World {
     console.log('[city-kit] modèles chargés:', count, 'bâtiments GLB:', placed);
   }
 
+  // Braises / poussières lumineuses qui montent dans le ciel de la ville.
+  buildEmbers(color, count, speed = 3) {
+    const geo = new THREE.BufferGeometry();
+    const positions = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) {
+      positions[i * 3] = (Math.random() - 0.5) * 420;
+      positions[i * 3 + 1] = Math.random() * 34;
+      positions[i * 3 + 2] = (Math.random() - 0.5) * 420;
+    }
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    const mat = new THREE.PointsMaterial({ color, size: 0.45, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
+    this.embers = new THREE.Points(geo, mat);
+    this.embersSpeed = speed;
+    this.scene.add(this.embers);
+  }
+
+  // Fissures lumineuses au sol (lave ou énergie démoniaque).
+  buildGroundCracks(colors, count, rand) {
+    const items = [];
+    for (let i = 0; i < count; i++) {
+      const a = rand() * Math.PI * 2;
+      const d = 34 + rand() * 150;
+      const len = 4 + rand() * 10;
+      items.push({ x: Math.cos(a) * d, y: 0.04, z: Math.sin(a) * d, sx: 0.35 + rand() * 0.35, sy: len, sz: 1, rx: -Math.PI / 2, rz: rand() * Math.PI, color: colors[Math.floor(rand() * colors.length)] });
+    }
+    this.scene.add(makeInstanced(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0xffffff }), items));
+  }
+
+  // Enseignes néon autour de la place de Séoul.
+  buildNeonSigns() {
+    const poleMat = new THREE.MeshStandardMaterial({ color: 0x22262e, roughness: 0.5, metalness: 0.7 });
+    const spots = [[-26, -26], [26, -26], [-26, 26], [26, 26], [-26, 0], [26, 0]];
+    spots.forEach(([x, z], i) => {
+      const g = new THREE.Group();
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 5.2, 6), poleMat);
+      pole.position.y = 2.6;
+      g.add(pole);
+      const mat = new THREE.MeshBasicMaterial({ map: this.makeSignTexture(SIGN_TEXTS[i % SIGN_TEXTS.length], SIGN_COLORS[i % SIGN_COLORS.length]), transparent: true, side: THREE.DoubleSide });
+      const sign = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 1.3), mat);
+      sign.position.y = 5.6;
+      g.add(sign);
+      g.position.set(x, 0, z);
+      g.rotation.y = Math.atan2(-x, -z);
+      this.scene.add(g);
+      this.colliders.push({ minX: x - 0.3, maxX: x + 0.3, minZ: z - 0.3, maxZ: z + 0.3 });
+    });
+  }
+
   // ---------- Jeju : île volcanique ----------
   buildVolcanoTheme() {
     const rand = mulberry32(1701);
+    // mer autour de l'île et socle rocheux
+    const sea = new THREE.Mesh(new THREE.PlaneGeometry(1800, 1800), new THREE.MeshStandardMaterial({ color: 0x0f3b58, roughness: 0.22, metalness: 0.45, emissive: 0x06243a, emissiveIntensity: 0.5 }));
+    sea.rotation.x = -Math.PI / 2;
+    sea.position.y = -1.8;
+    this.scene.add(sea);
+    this.sea = sea;
+    const base = new THREE.Mesh(new THREE.BoxGeometry(424, 3, 424), new THREE.MeshStandardMaterial({ color: 0x1b1714, roughness: 0.95 }));
+    base.position.y = -1.55;
+    this.scene.add(base);
     const pools = [
       [-58, -22, 9], [52, 34, 7], [-32, 78, 10], [86, -58, 11], [-96, -80, 12],
       [24, -96, 8], [128, 64, 13], [-134, 72, 10], [72, 142, 12], [-70, 148, 9],
       [-158, -24, 11], [160, -128, 12], [-28, -150, 9],
     ];
     const lavaMat = new THREE.MeshBasicMaterial({ color: 0xff5a12 });
+    this.lavaMat = lavaMat;
     const rimMat = new THREE.MeshStandardMaterial({ color: 0x241a16, roughness: 0.95 });
     for (const [x, z, r] of pools) {
       const rim = new THREE.Mesh(new THREE.CylinderGeometry(r + 1.6, r + 2.4, 0.35, 22), rimMat);
@@ -1475,11 +1535,26 @@ export class World {
       l.position.set(x, 2.2, z);
       this.scene.add(l);
     }
+    this.buildGroundCracks([0xff5a12, 0xff8a2a, 0xffb040], 90, rand);
+    this.buildEmbers(0xff8a3a, 240, 3.2);
   }
 
   // ---------- Royaume des Démons : forteresse sombre ----------
   buildDemonTheme() {
     const rand = mulberry32(5309);
+    // lune de sang dans le ciel
+    const moon = new THREE.Mesh(new THREE.SphereGeometry(26, 24, 16), new THREE.MeshBasicMaterial({ color: 0xff4433, fog: false }));
+    moon.position.set(150, 150, -280);
+    this.scene.add(moon);
+    const halo = new THREE.Mesh(new THREE.SphereGeometry(34, 24, 16), new THREE.MeshBasicMaterial({ color: 0xff4433, transparent: true, opacity: 0.18, fog: false, depthWrite: false }));
+    halo.position.copy(moon.position);
+    this.scene.add(halo);
+    // cercle runique autour de la fontaine
+    const rune = new THREE.Mesh(new THREE.TorusGeometry(6.8, 0.14, 6, 48), new THREE.MeshBasicMaterial({ color: 0xb44cff }));
+    rune.rotation.x = Math.PI / 2;
+    rune.position.set(0, 0.31, 16);
+    this.scene.add(rune);
+    this.runeRing = rune;
     const wallMat = new THREE.MeshStandardMaterial({ color: 0x1c1424, roughness: 0.9, metalness: 0.1 });
     const E = 204;
     for (const [x, z, w, d, h] of [[0, -E, 420, 7, 16], [0, E, 420, 7, 16], [-E, 0, 7, 420, 16], [E, 0, 7, 420, 16]]) {
@@ -1526,7 +1601,8 @@ export class World {
       const sc = 0.7 + rand() * 1.6;
       crystals.push({ x, y: sc * 1.3, z, sx: sc, sy: sc * 2.6, sz: sc, ry: rand() * 6, rz: (rand() - 0.5) * 0.5, color: cCols[Math.floor(rand() * cCols.length)] });
     }
-    this.scene.add(makeInstanced(new THREE.OctahedronGeometry(1, 0), new THREE.MeshBasicMaterial({ color: 0xffffff }), crystals));
+    this.crystalMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    this.scene.add(makeInstanced(new THREE.OctahedronGeometry(1, 0), this.crystalMat, crystals));
     // arbres morts
     for (let i = 0; i < 22; i++) {
       const a = rand() * Math.PI * 2;
@@ -1538,6 +1614,8 @@ export class World {
       l.position.set(x, 3, z);
       this.scene.add(l);
     }
+    this.buildGroundCracks([0xb44cff, 0x7c4dff, 0xff3b6b], 70, rand);
+    this.buildEmbers(0xc084fc, 220, 2.6);
   }
 
   update(dt, playerPos = null) {
@@ -1555,6 +1633,32 @@ export class World {
     }
     if (this.riverWater && this.riverWater.material.map === null) {
       this.riverWater.material.emissiveIntensity = 0.4 + Math.sin(performance.now() * 0.0015) * 0.12;
+    }
+    const now = performance.now();
+    if (this.lavaMat) {
+      const t = 0.5 + 0.5 * Math.sin(now * 0.0016);
+      this.lavaMat.color.setRGB(0.85 + 0.15 * t, 0.3 + 0.22 * t, 0.06 + 0.04 * t);
+    }
+    if (this.crystalMat) {
+      const b = 0.72 + 0.28 * Math.sin(now * 0.0022);
+      this.crystalMat.color.setRGB(b, b * 0.88, b);
+    }
+    if (this.runeRing) {
+      const s = 1 + 0.03 * Math.sin(now * 0.003);
+      this.runeRing.scale.set(s, s, 1);
+    }
+    if (this.embers) {
+      const pos = this.embers.geometry.attributes.position;
+      const sp = this.embersSpeed || 3;
+      for (let i = 0; i < pos.count; i++) {
+        let y = pos.getY(i) + dt * sp;
+        if (y > 34) y = 0;
+        let x = pos.getX(i) + dt * 1.4;
+        if (x > 210) x = -210;
+        pos.setY(i, y);
+        pos.setX(i, x);
+      }
+      pos.needsUpdate = true;
     }
     // circulation (voitures qui roulent, freinent et s'arrêtent si besoin)
     if (this.traffic) {
