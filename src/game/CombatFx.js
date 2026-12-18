@@ -160,11 +160,11 @@ export default {
 
   spawnTelegraph(pos, radius, delay, damage, harmful = true) {
     const group = new THREE.Group();
-    const ringMat = new THREE.MeshBasicMaterial({ color: 0xff5533, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false });
+    const ringMat = new THREE.MeshBasicMaterial({ color: 0xff5533, transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false });
     const ring = new THREE.Mesh(new THREE.RingGeometry(Math.max(0.05, radius - 0.35), radius, 48), ringMat);
     ring.rotation.x = -Math.PI / 2;
     ring.position.y = 0.08;
-    const fillMat = new THREE.MeshBasicMaterial({ color: 0xff2200, transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false });
+    const fillMat = new THREE.MeshBasicMaterial({ color: 0xff2200, transparent: true, opacity: 0.38, side: THREE.DoubleSide, depthWrite: false });
     const fill = new THREE.Mesh(new THREE.CircleGeometry(radius, 48), fillMat);
     fill.rotation.x = -Math.PI / 2;
     fill.position.y = 0.07;
@@ -185,7 +185,7 @@ export default {
       t.timer -= dt;
       const k = Math.max(0.05, Math.min(1, 1 - t.timer / Math.max(0.01, t.delay)));
       t.fill.scale.setScalar(k);
-      t.ringMat.opacity = 0.55 + Math.sin(performance.now() * 0.02) * 0.3;
+      t.ringMat.opacity = 0.7 + Math.sin(performance.now() * 0.025) * 0.25;
       if (t.timer <= 0) {
         if (t.harmful && this.state === 'playing') {
           const dx = playerPos.x - t.pos.x, dz = playerPos.z - t.pos.z;

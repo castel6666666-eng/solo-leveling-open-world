@@ -250,9 +250,23 @@ export function rollLoot(kind, level = 1) {
   let pool = null;
   for (let r = rank; r >= 0 && !pool; r--) pool = POOLS[RARITY_ORDER[r]];
   if (!pool || !pool.length) return null;
-  const id = pool[Math.floor(Math.random() * pool.length)];
+  // Préférer les items proches du palier du donjon
+  const candidates = pool.filter(id => {
+    const it = ITEMS[id]; if (!it) return false;
+    return Math.abs((it.lvl || 1) - lvl) <= 6 || (it.lvl || 1) <= lvl + 2;
+  });
+  const pickFrom = candidates.length ? candidates : pool;
+  const id = pickFrom[Math.floor(Math.random() * pickFrom.length)];
   const ilvl = Math.max(ITEMS[id].lvl || 1, lvl + (kind === 'boss' ? 1 : 0));
-  return { id, lvl: ilvl };
+  // Bonus aléatoire rare (style Rappelz) - pas de casse
+  let bonus = null;
+  if (Math.random() < (kind === 'boss' ? 0.35 : 0.08)) {
+    const keys = ['atk','def','maxHp','crit','critPower'];
+    const k = keys[Math.floor(Math.random() * keys.length)];
+    const val = k === 'maxHp' ? (10 + lvl * 5) : (k === 'critPower' ? 2 + Math.floor(lvl/3) : 1 + Math.floor(lvl/4));
+    bonus = { [k]: val };
+  }
+  return { id, lvl: ilvl, bonus };
 }
 
 // Compatibilité : tables de butin lisibles (par catégorie d'ennemi)

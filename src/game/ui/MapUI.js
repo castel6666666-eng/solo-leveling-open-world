@@ -65,9 +65,11 @@ export default {
     } else if (q.type === 'clear' || q.type === 'boss' || q.type === 'kills') {
       hint = ' · Donjon en cours';
     }
-    if (!q.accepted) this.hud.quest.textContent = `Parlez à ${giver} (marqueur jaune)${hint} : ${q.title}`;
-    else if (q.ready) this.hud.quest.textContent = `Quête prête : ${q.title} — réclamez la récompense auprès de ${giver}${hint}`;
-    else this.hud.quest.textContent = `Quête : ${q.title} (${q.progress}/${q.target}) — ${q.desc}${hint}`;
+    const reward = `[+ ${q.rewardXp || 0} XP / ${q.rewardGold || 0} or]`;
+    const rank = (q.minLevel ? `(Nv.${q.minLevel}+)` : '');
+    if (!q.accepted) this.hud.quest.textContent = `📜 ${rank} ${q.title} — Parlez à ${giver}${hint} ${reward}`;
+    else if (q.ready) this.hud.quest.textContent = `✅ Quête prête : ${q.title} — Retournez voir ${giver}${hint} ${reward}`;
+    else this.hud.quest.textContent = `📜 ${q.title} (${q.progress}/${q.target}) — ${q.desc}${hint} ${reward}`;
   },
 
   updateMinimap() {
