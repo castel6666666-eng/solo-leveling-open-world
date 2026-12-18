@@ -1171,6 +1171,26 @@ export class Game {
     });
   }
 
+  updateDungeonChests(playerPos) {
+    if (!this.inDungeon || !this.dungeon || !Array.isArray(this.dungeon.chests)) return;
+    for (const c of this.dungeon.chests) {
+      if (c.opened) continue;
+      if (playerPos.distanceTo(c.pos) < c.radius) {
+        c.opened = true;
+        if (c.mesh) { c.mesh.visible = false; }
+        const gold = 15 + this.dungeonLevel * 10;
+        this.inventory.gold += gold;
+        if (Math.random() < 0.5) this.inventory.add('potion_hp', 1);
+        const loot = rollLoot('mage', this.dungeonLevel);
+        let msg = `Coffre : +${gold} or`;
+        if (loot && this.inventory.addEntry(loot)) { const it = getItem(loot); if (it) msg += ` + ${it.name}`; }
+        this.setMessage(msg, 2.2);
+        this.audio.play('pickup');
+        this.updateHUD();
+      }
+    }
+  }
+
   update(dt) {
     if (this.state !== 'playing') {
       this.world.update(dt);
@@ -1181,6 +1201,7 @@ export class Game {
     this._dayTime = (this._dayTime || 0) + dt;
     if (!this.inDungeon && this.world.updateDayNight) this.world.updateDayNight(this._dayTime);
     if (this.dungeon) this.dungeon.update(dt);
+    this.updateDungeonChests(this.player.position);
     // Poids de l'inventaire : au-dessus de 75%, le joueur ralentit (comme Rappelz)
     // Passif RÃ©flexes : bonus de vitesse de dÃ©placement.
     this.player.speed = ((this.inventory.weight() >= this.inventory.maxWeight * 0.75) ? 5 : 7.5)
