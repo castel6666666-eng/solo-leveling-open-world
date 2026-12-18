@@ -21,10 +21,10 @@ const CAR_COLORS = [0x2b3442, 0x8a93a6, 0xd9dde4, 0x1a1a1e, 0x7f1d1d, 0x1e3a5f, 
 
 // Mod├¿les du village volcanique de Jeju (cases, arbres tropicaux, rochers)
 const VOLCANO_KIT = [
-  { url: '/models/city-real/cottage-house.glb', x: -64, z: -56, ry: 0.4, s: 3.2, half: 5.5 },
-  { url: '/models/city-real/cape-cod-house.glb', x: 62, z: -66, ry: -0.6, s: 3.2, half: 5.5 },
-  { url: '/models/city-real/colonial-style-house.glb', x: -72, z: 64, ry: 1.2, s: 3.2, half: 5.5 },
-  { url: '/models/city-real/dream-house.glb', x: 68, z: 58, ry: 2.4, s: 3.2, half: 5.5 },
+  { url: '/models/city-real/cottage-house.glb', x: -64, z: -56, ry: 0.4, s: 2.1, half: 5.5 },
+  { url: '/models/city-real/cape-cod-house.glb', x: 62, z: -66, ry: -0.6, s: 2.1, half: 5.5 },
+  { url: '/models/city-real/colonial-style-house.glb', x: -72, z: 64, ry: 1.2, s: 2.1, half: 5.5 },
+  { url: '/models/city-real/dream-house.glb', x: 68, z: 58, ry: 2.4, s: 2.1, half: 5.5 },
   { url: '/models/city-real/classic-villa-house.glb', x: -126, z: 22, ry: 0.8, s: 3.4, half: 5.8 },
   { url: '/models/city-real/suburban-family-house.glb', x: 126, z: -28, ry: 2.0, s: 3.4, half: 5.8 },
   { url: '/models/city-real/cottage-house.glb', x: -140, z: -110, ry: 1.9, s: 3.0, half: 5.2 },
@@ -1287,15 +1287,15 @@ export class World {
       { url: '/models/city-real/glass-office-building.glb', x: 165, z: -45, ry: 0, s: 14.0 },
     ];
     const carDefs = [
-      { url: '/models/kenney-cars/sedan.glb', x: -20, z: 45, ry: 0, s: 3.2 },
-      { url: '/models/kenney-cars/suv.glb', x: 75, z: -20, ry: -Math.PI/2, s: 3.2 },
-      { url: '/models/kenney-cars/hatchback-sports.glb', x: -75, z: -20, ry: Math.PI/2, s: 3.2 },
-      { url: '/models/kenney-cars/taxi.glb', x: 20, z: -45, ry: Math.PI, s: 3.2 },
-      { url: '/models/kenney-cars/van.glb', x: 90, z: 45, ry: Math.PI/2, s: 3.2 },
-      { url: '/models/kenney-cars/ambulance.glb', x: -150, z: -20, ry: Math.PI/2, s: 3.2 },
-      { url: '/models/kenney-cars/firetruck.glb', x: -90, z: -45, ry: -Math.PI/2, s: 3.2 },
-      { url: '/models/kenney-cars/police.glb', x: 45, z: 75, ry: 0, s: 3.2 },
-      { url: '/models/kenney-cars/delivery.glb', x: -120, z: 75, ry: Math.PI/2, s: 3.2 },
+      { url: '/models/kenney-cars/sedan.glb', x: -20, z: 45, ry: 0, s: 2.1 },
+      { url: '/models/kenney-cars/suv.glb', x: 75, z: -20, ry: -Math.PI/2, s: 2.1 },
+      { url: '/models/kenney-cars/hatchback-sports.glb', x: -75, z: -20, ry: Math.PI/2, s: 2.1 },
+      { url: '/models/kenney-cars/taxi.glb', x: 20, z: -45, ry: Math.PI, s: 2.1 },
+      { url: '/models/kenney-cars/van.glb', x: 90, z: 45, ry: Math.PI/2, s: 2.1 },
+      { url: '/models/kenney-cars/ambulance.glb', x: -150, z: -20, ry: Math.PI/2, s: 2.1 },
+      { url: '/models/kenney-cars/firetruck.glb', x: -90, z: -45, ry: -Math.PI/2, s: 2.1 },
+      { url: '/models/kenney-cars/police.glb', x: 45, z: 75, ry: 0, s: 2.1 },
+      { url: '/models/kenney-cars/delivery.glb', x: -120, z: 75, ry: Math.PI/2, s: 2.1 },
     ];
 
     // Props urbains pour densifier la ville
@@ -1318,10 +1318,30 @@ export class World {
     const all = [...buildingDefs, ...carDefs, ...propDefs];
     const loaded = await Promise.all(all.map(d => load(d.url)));
     let count = 0;
+    const carColors = [0xc0392b, 0x2980b9, 0x27ae60, 0xf39c12, 0x8e44ad, 0xecf0f1, 0x2c3e50, 0x16a085, 0xd35400];
     loaded.forEach((obj, i) => {
       const d = all[i];
       if (!obj) return;
       place(obj, d.x, d.z, d.ry, d.s);
+      const isCar = i >= buildingDefs.length && i < buildingDefs.length + carDefs.length && String(d.url).includes('kenney-cars');
+      if (isCar) {
+        const bodyColor = carColors[count % carColors.length];
+        obj.traverse((o) => {
+          if (!o.isMesh || !o.material) return;
+          const mats = Array.isArray(o.material) ? o.material : [o.material];
+          mats.forEach((mat) => {
+            if (!mat || !mat.color) return;
+            const hex = mat.color.getHex();
+            // colorie les parties claires/peinture, garde vitres/pneus foncés
+            const isDark = mat.color.r < 0.15 && mat.color.g < 0.15 && mat.color.b < 0.15;
+            const isGlass = mat.color.b > mat.color.r + 0.05 && mat.color.b > mat.color.g + 0.05;
+            if (!isDark && !isGlass) mat.color.setHex(bodyColor);
+            if ('metalness' in mat) mat.metalness = Math.min(mat.metalness ?? 0.2, 0.25);
+            if ('roughness' in mat) mat.roughness = Math.max(mat.roughness ?? 0.5, 0.45);
+            mat.needsUpdate = true;
+          });
+        });
+      }
       count++;
       if (i < buildingDefs.length) {
         const half = Math.max(5, d.s * 1.2);
