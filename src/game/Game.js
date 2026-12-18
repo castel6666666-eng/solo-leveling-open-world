@@ -596,7 +596,7 @@ export class Game {
     this.dungeonWaveTimer = 35;
     this.spawnDungeonWave(true);
     this.audio.play('portal');
-    this.setMessage(`Donjon « ${gate.name} » — Niveau ${gate.level} : le portail se referme derrière vous`, 3);
+    this.setMessage(`Donjon ${this.dungeonRank(gate.level)} — ${gate.name} (Niv. ${gate.level}) : le portail se referme derrière vous. Le boss vous attend au fond.`, 3.5);
     this.updateHUD();
   }
 
@@ -1364,10 +1364,11 @@ export class Game {
           return;
         }
       }
-      if (nearGate) targetText = `Portail « ${nearGate.name} » — Niveau ${nearGate.level} (traversez pour entrer)`;
+      if (nearGate) targetText = `Portail Rang ${this.dungeonRank(nearGate.level)} — ${nearGate.name} (Niv. ${nearGate.level}) — E pour entrer`;
       else if (this.nearNpc) targetText = `[E] Parler à ${this.nearNpc.name}`;
     }
-    this.hud.target.textContent = targetText;
+    const shadowInfo = this.shadows && this.shadows.length ? ` | Ombres: ${this.shadows.length}/3` : '';
+    this.hud.target.textContent = targetText + shadowInfo;
 
     if (this.state !== 'playing') {
       this.updateSparks(dt);
@@ -1681,7 +1682,8 @@ export class Game {
       const t = this.combatTarget;
       if (t && t.alive && this.combatTargetTimer > 0) {
         bar.classList.remove('hidden');
-        this.enemyName.textContent = `${t.name}${t.isBoss ? ' — BOSS' : ''} · Niv. ${t.dungeonLevel} · ${Math.ceil(t.stats.hp)} / ${t.stats.maxHp} PV`;
+        const rank = this.dungeonRank ? this.dungeonRank(t.dungeonLevel) : '';
+        this.enemyName.textContent = `${t.name}${t.isBoss ? ' — BOSS' : ''} · Rang ${rank} (Niv. ${t.dungeonLevel}) · ${Math.ceil(t.stats.hp)} / ${t.stats.maxHp} PV`;
         this.enemyHpFill.style.width = Math.max(0, Math.min(100, (t.stats.hp / t.stats.maxHp) * 100)) + '%';
       } else {
         bar.classList.add('hidden');

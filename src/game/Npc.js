@@ -73,6 +73,10 @@ export class Npc {
     this.ring = ring;
 
     this.phase = Math.random() * Math.PI * 2;
+    this.homePos = this.position.clone();
+    this.patrolAngle = Math.random() * Math.PI * 2;
+    this.patrolRadius = this.kind === 'quest' ? 1.8 : 0.8;
+    this.patrolSpeed = 0.35 + Math.random() * 0.15;
     if (this.kind === 'merchant') this.setState('merchant');
     else if (this.kind === 'warp') this.setState('warp');
   }

@@ -74,6 +74,27 @@ export function loadModel(url, targetHeight = 1.8) {
   });
 }
 
+// Point d'accroche sur un os : les objets ajoutés au groupe utilisent les axes du
+// modèle (x = droite, y = haut, z = avant) en mètres, et suivent l'animation.
+export function boneSocket(root, boneName) {
+  let bone = null;
+  root.traverse((o) => { if (o.isBone && o.name === boneName) bone = o; });
+  if (!bone) return null;
+  root.updateMatrixWorld(true);
+  const bq = new THREE.Quaternion();
+  bone.getWorldQuaternion(bq);
+  const rootQ = new THREE.Quaternion();
+  root.getWorldQuaternion(rootQ);
+  const bs = new THREE.Vector3();
+  bone.getWorldScale(bs);
+  const socket = new THREE.Group();
+  socket.name = 'socket_' + boneName;
+  socket.quaternion.copy(bq).invert().multiply(rootQ);
+  socket.scale.setScalar(1 / (bs.x || 1));
+  bone.add(socket);
+  return socket;
+}
+
 // Clone a template and clone materials so per-instance changes (hit flash) are isolated.
 // IMPORTANT: SkinnedMesh requires SkeletonUtils.clone() to rebind bones/skeleton.
 // A plain Object3D.clone(true) keeps the template's skeleton, which makes characters invisible.

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { cloneModel } from './ModelLoader.js';
+import { cloneModel, boneSocket } from './ModelLoader.js';
 
 export class Player {
   constructor(scene, world, levelSystem, input, modelTemplate, audio = null) {
@@ -45,6 +45,7 @@ export class Player {
         this._actions[clip.name.toLowerCase()] = this._mixer.clipAction(clip);
       }
       this.modelYawOffset = 0;
+      this.addHeroDetails(m);
       return m;
     }
     this._mixer = null; this._actions = {};
@@ -124,6 +125,83 @@ export class Player {
     cape.position.set(0, 0.95, -0.2); cape.rotation.x = 0.12; group.add(cape);
     this._limbs.cape = cape;
     return group;
+  }
+
+  // Détails du rôdeur : dagues d'ombre, manteau sur les épaules, sacoche et fioles.
+  addHeroDetails(m) {
+    const dark = new THREE.MeshStandardMaterial({ color: 0x151022, roughness: 0.45, metalness: 0.55 });
+    const cloth = new THREE.MeshStandardMaterial({ color: 0x1b1630, roughness: 0.85, metalness: 0.05 });
+    const trim = new THREE.MeshStandardMaterial({ color: 0x0e0b16, roughness: 0.35, metalness: 0.65 });
+    const glow = new THREE.MeshStandardMaterial({ color: 0x8b5cf6, emissive: 0x7c3aed, emissiveIntensity: 2.6, roughness: 0.2 });
+    const leather = new THREE.MeshStandardMaterial({ color: 0x3a2a1c, roughness: 0.8, metalness: 0.08 });
+    const makeBlade = (len, name) => {
+      const g = new THREE.Group();
+      g.name = name + '_group';
+      const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.026, 0.2, 8), cloth);
+      grip.position.y = -0.02; g.add(grip);
+      const pommel = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), trim);
+      pommel.position.y = -0.13; g.add(pommel);
+      const guard = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.035, 0.06), trim);
+      guard.position.y = 0.09; g.add(guard);
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.085, len, 0.02), dark);
+      blade.name = name;
+      blade.position.y = 0.1 + len / 2; g.add(blade);
+      const edge = new THREE.Mesh(new THREE.BoxGeometry(0.016, len * 0.94, 0.024), glow);
+      edge.position.y = 0.1 + len / 2; g.add(edge);
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.043, 0.14, 4), dark);
+      tip.position.y = 0.1 + len + 0.07; tip.rotation.y = Math.PI / 4; g.add(tip);
+      g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+      return g;
+    };
+    // dague principale (main droite du modèle = x négatif)
+    const rh = boneSocket(m, 'RightHand');
+    if (rh) {
+      const sword = makeBlade(0.6, 'shadow_blade');
+      sword.position.set(0.02, 0, 0.03);
+      sword.rotation.set(1.25, 0, 0.1);
+      rh.add(sword);
+    }
+    // dague secondaire (main gauche)
+    const lh = boneSocket(m, 'LeftHand');
+    if (lh) {
+      const dagger = makeBlade(0.36, 'shadow_blade_off');
+      dagger.position.set(-0.02, 0, 0.03);
+      dagger.rotation.set(1.95, 0, -0.1);
+      lh.add(dagger);
+    }
+    // manteau sur les épaules et pans dans le dos
+    const spine = boneSocket(m, 'Spine02');
+    if (spine) {
+      const mantle = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.1, 0.34), cloth);
+      mantle.position.set(0, 0.3, 0.0); mantle.castShadow = true; spine.add(mantle);
+      for (const s of [-1, 1]) {
+        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.095, 10, 8), dark);
+        cap.position.set(s * 0.25, 0.3, 0); cap.castShadow = true; spine.add(cap);
+        const tail = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.58, 0.035), cloth);
+        tail.position.set(s * 0.085, -0.02, -0.19);
+        tail.rotation.x = -0.22; tail.rotation.z = s * 0.05;
+        tail.castShadow = true; spine.add(tail);
+        const hem = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.03, 0.04), glow);
+        hem.position.set(s * 0.085, -0.31, -0.26);
+        hem.rotation.x = -0.22; spine.add(hem);
+      }
+      const clasp = new THREE.Mesh(new THREE.OctahedronGeometry(0.05, 0), glow);
+      clasp.position.set(0, 0.3, 0.19); spine.add(clasp);
+    }
+    // sacoche et fioles à la ceinture
+    const hips = boneSocket(m, 'Hips');
+    if (hips) {
+      const pouch = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.15, 0.09), leather);
+      pouch.position.set(-0.2, -0.03, -0.05); pouch.castShadow = true; hips.add(pouch);
+      const flaskMat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xb91c1c, emissiveIntensity: 1.4, roughness: 0.25 });
+      const manaMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 1.4, roughness: 0.25 });
+      for (const [mat, x] of [[flaskMat, 0.19], [manaMat, 0.22]]) {
+        const flask = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.03, 0.11, 8), mat);
+        flask.position.set(x, -0.06, 0.07); hips.add(flask);
+        const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.02, 0.035, 8), trim);
+        neck.position.set(x, 0.005, 0.07); hips.add(neck);
+      }
+    }
   }
 
   switchModel(template) {
@@ -289,7 +367,7 @@ export class Player {
       // accélérer légèrement l'anim d'attaque de fallback
       if (this._currentAction) {
         if (this.isAttacking && !this._actions['punch'] && !this._actions['attack']) this._currentAction.timeScale = 1.6;
-        else if (desired === 'walk' && !moving) this._currentAction.timeScale = 0.25;
+        else if (desired === 'walk' && !moving) { this._currentAction.timeScale = 0; this._currentAction.time = 0.05; }
         else this._currentAction.timeScale = 1;
       }
       this._mixer.update(dt);
