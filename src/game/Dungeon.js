@@ -27,7 +27,7 @@ export class Dungeon {
     this.name = name || this.theme.name;
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(this.theme.fog);
-    this.scene.fog = new THREE.FogExp2(this.theme.fog, 0.015);
+    this.scene.fog = new THREE.FogExp2(this.theme.fog, 0.010);
     // Grotte plus grande (style donjon Rappelz)
     this.size = 180;
     this.centerZ = -30;

@@ -42,7 +42,7 @@ export default {
       const base = getItem(entry);
       if (base && base.type !== 'consumable' && base.type !== 'misc') {
         const roll = Math.random();
-        if (roll < 0.35) {
+        if (roll < 0.10) {
           const bonus = {};
           const pool = ['pAtk','mAtk','pDef','mDef','acc','eva','crit','maxHp','maxMp','str','vit','agi','int','wis','luk'];
           const n = 1 + Math.floor(Math.random() * 2);
