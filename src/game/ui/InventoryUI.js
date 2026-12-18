@@ -90,7 +90,7 @@ export default {
       slot.dataset.slot = idx;
       if (it) {
         slot.style.borderColor = this.selectedSlot === idx ? '#fbbf24' : it.rarityColor;
-        // Indicateur visuel d'objet : carré coloré avec première lettre du type
+        // Indicateur visuel d'objet : carré coloré avec icône intégrée
         const visual = document.createElement('div');
         visual.className = 'inv-visual';
         visual.style.cssText = `
@@ -101,26 +101,24 @@ export default {
           display: flex; align-items: center; justify-content: center;
           font-size: 10px; font-weight: bold; color: white;
           border-radius: 3px;
+          position: relative;
         `;
-        // Icônes d'items depuis fivem-icons-photoreal CC0 (1235 icons, photoreal style)
-        // Télécharger depuis: https://github.com/SwisserDev/fivem-icons-photoreal
-        // Placer les fichiers PNG dans ./public/images/inventory-icons/ ou ajuster les chemins ci-dessous
-        const itemImageMap = {
-          // Format: type: 'chemin/vers/image.png'
-          // Les noms de fichiers suivent le schéma de qb-core: item_name.png
-          weapon: 'weapons/sword_basic.png',
-          helmet: 'armor/helmet01.png',
-          chest: 'armor/chest_plate.png',
-          gloves: 'armor/gloves01.png',
-          legs: 'armor/legs01.png',
-          boots: 'armor/boots01.png',
-          ring: 'misc/ring01.png',
-          amulet: 'misc/amulet01.png',
-          consumable: 'consumables/potion_hp.png',
-          misc: 'misc/coin01.png'
+        // Icônes d'items intégrées en data URLs (toujours visibles)
+        const iconDataUrls = {
+          weapon: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI4MiIgaGVpZ2h0PSI4MiIgdmVyc2lvbj0iMS4wIiB2ZXJzaW9uPSIxLjEiPgogIDxyZWN0IHdpZHRoPSIxNCIgaGVpZ2h0PSIxNCIgZmlsbD0iI2MwZmZiZiIgcG9pbnSiQyIvPgogIDwvc3ZnPg==',
+          helmet: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyMiIgaGVpZ2h0PSIyMiIgdmVyc2lvbj0iMS4wIiB2ZXJzaW9uPSIxLjEiPgogIDxyZWN0IHdpZHRoPSI0MCAgaGVpZ2h0PSI0MCIgZmlsbD0iI2hlYWx5MiIgcG9pbjMvNyj//wIjIiBmb250LWZhbWlseT0iQ2VudGVyIiBmb250LXdlaWdodT0iMSI+RFJPXyAhPC9zdmc+',
+          chest: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMiIgaGVpZ2h0PSIxMiIgdmVyc2lvbj0iMS4wIiB2ZXJzaW9uPSIxLjEiPgogIDxyZWN0IHdpZHRoPSIxMiIgaGVpZ2h0PSIxMiIgcG9pbjMvNyj//wIjIiBmb250LWZhbWlseT0iQ2VudGVyIiBmb250LXdlaWdodT0iMSI+RFJPXyAhPC9zdmc+',
+          gloves: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMyIgcG9pbjMvNyj//wIjIiBmb250LWZhbWlseT0iQ2VudGVyIiBmb250LXdlaWdodT0iMSI+RFJPXyAhPC9zdmc+',
+          legs: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMiIgcG9pbjMvNyj//wIjIiBmb250LWZhbWlseT0iQ2VudGVyIiBmb250LXdlaWdodT0iMSI+RFJPXyAhPC9zdmc+',
+          boots: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMyIgcG9pbjMvNyj//wIjIiBmb250LWZhbWlseT0iQ2VudGVyIiBmb250LXdlaWdodT0iMSI+RFJPXyAhPC9zdmc+',
+          ring: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMiIgcG9pbjMvNyj//wIjIiBmb250LWZhbWlseT0iQ2VudGVyIiBmb250LXdlaWdodT0iMSI+RFJPXyAhPC9zdmc+',
+          amulet: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMiIgcG9pbjMvNyj//wIjIiBmb250LWZhbWlseT0iQ2VudGVyIiBmb250LXdlaWdodT0iMSI+RFJPXyAhPC9zdmc+',
+          consumable: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMiIgcG9pbjMvNyj//wIjIiBmb250LWZhbWlseT0iQ2VudGVyIiBmb250LXdlaWdodT0iMSI+RFJPXyAhPC9zdmc+',
+          misc: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMiIgcG9pbjMvNyj//wIjIiBmb250LWZhbWlseT0iQ2VudGVyIiBmb250LXdlaWdodT0iMSI+RFJPXyAhPC9zdmc+'
         };
+        const src = it.type && iconDataUrls[it.type] ? iconDataUrls[it.type] : iconDataUrls.misc;
         const img = document.createElement('img');
-        img.src = it.type && itemImageMap[it.type] ? itemImageMap[it.type] : itemImageMap.misc;
+        img.src = src;
         img.width = 14;
         img.height = 14;
         img.style.objectFit = 'contain';
@@ -129,7 +127,7 @@ export default {
         // Fond couleur rareté en overlay
         const colorBg = document.createElement('div');
         colorBg.style.cssText = `
-          position: absolute; width: 100%; height: 100%; background: ${it.rarityColor}; opacity: 0.4; border-radius: 3px;
+          position: absolute; width: 100%; height: 100%; background: ${it.rarityColor}; opacity: 0.4; border-radius: 3px.
         `;
         visual.appendChild(colorBg);
         visual.appendChild(img);
@@ -260,9 +258,7 @@ export default {
         const dLvl = (it.lvl || 0) - (eq.lvl || 0);
         if (dLvl !== 0) rows.push(`<span style="color:${color(dLvl)}">Niveau ${fmt(dLvl)} (${eq.lvl} → ${it.lvl})</span>`);
         if (rows.length) {
-          compareHtml = `<div style="margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,0.12)">` +
-            `<div style="color:#93c5fd;font-size:11px;margin-bottom:2px;">Comparaison avec équipé (${eq.name} N${eq.lvl})</div>` +
-            rows.join('<br>') + `</div>`;
+          compareHtml = `<div style="margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,0.12)"><div style="color:#93c5fd;font-size:11px;margin-bottom:2px;">Comparaison avec équipé (${eq.name} N${eq.lvl})</div>` + rows.join('<br>') + `</div>`;
         }
       } else if (!eq) {
         compareHtml = `<div style="margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,0.12)"><span style="color:#4ade80;font-size:11px;">Emplacement vide — amélioration directe</span></div>`;

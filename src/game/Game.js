@@ -635,7 +635,9 @@ export class Game {
     const bonusXp = 40 * this.dungeonLevel;
     const levels = this.levelSystem.gainXp(bonusXp);
     this.setMessage(`Boss vaincu ! +${gold + 20 * this.dungeonLevel} or, +${bonusXp} XP${lootTxt}${shadowTxt}${levels.length ? ' Â· NIVEAU ' + levels[levels.length - 1] + ' !' : ''} â€” le donjon s'effondre...`, 4.2);
-    this.collapseTimer = 2.5;
+    // Portail de sortie (apparaît après boss)
+    this.spawnDungeonExitPortal();
+    this.collapseTimer = 9999; // ne s'effondre pas tout seul; utiliser le portail de sortie
     this.updateHUD();
     // QuÃªtes : donjon terminÃ© (niveau du boss vaincu)
     const ready = this.questSystem.onDungeonClear(this.dungeonLevel) || [];
@@ -1202,6 +1204,7 @@ export class Game {
     if (!this.inDungeon && this.world.updateDayNight) this.world.updateDayNight(this._dayTime);
     if (this.dungeon) this.dungeon.update(dt);
     this.updateDungeonChests(this.player.position);
+    this.updateDungeonExitPortal(this.player.position);
     // Poids de l'inventaire : au-dessus de 75%, le joueur ralentit (comme Rappelz)
     // Passif RÃ©flexes : bonus de vitesse de dÃ©placement.
     this.player.speed = ((this.inventory.weight() >= this.inventory.maxWeight * 0.75) ? 5 : 7.5)
@@ -1571,6 +1574,15 @@ export class Game {
 
   // Mort d'un ennemi : XP et progression des quÃªtes (les rÃ©compenses se rÃ©clament auprÃ¨s du donneur)
   onEnemyKilled(e) {
+    if (this.inDungeon && e && !e._rewardsGiven && !e.isBoss) {
+      this.dungeonKillCount = (this.dungeonKillCount || 0) + 1;
+      if (this.dungeonKillGoal && this.dungeonKillCount >= this.dungeonKillGoal) {
+        const boss = this.enemies.find(x => x.isBoss && x.locked);
+        if (boss) { boss.locked = false; this.setMessage("Le boss s'éveille !", 2.5); }
+      } else if (this.dungeonKillGoal && (this.dungeonKillCount % 2 === 0)) {
+        this.setMessage(`Objectif donjon: ${this.dungeonKillCount}/${this.dungeonKillGoal} monstres`, 1.2);
+      }
+    }
     if (!e || e._rewardsGiven) return;
     e._rewardsGiven = true;
     const levels = this.levelSystem.gainXp(e.xpReward);
