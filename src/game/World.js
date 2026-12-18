@@ -1172,7 +1172,7 @@ export class World {
     }
 
     const portalGeo = new THREE.PlaneGeometry(6.0, 8.4);
-    const portalMat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.6, side: THREE.DoubleSide });
+    const portalMat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.72, side: THREE.DoubleSide });
     const portal = new THREE.Mesh(portalGeo, portalMat);
     portal.position.set(0, 4.6, 0);
     group.add(portal);
@@ -1181,7 +1181,7 @@ export class World {
     torus.position.set(0, 4.6, 0);
     group.add(torus);
 
-    const plight = new THREE.PointLight(color, 4, 40);
+    const plight = new THREE.PointLight(color, 6, 55);
     plight.position.set(0, 4.6, 0);
     group.add(plight);
 
@@ -1623,7 +1623,7 @@ export class World {
     this.time = (this.time + dt / this.dayLength) % 1;
     this.updateDayNight();
     for (const g of this.gates) {
-      if (g.portalMat) g.portalMat.opacity = 0.5 + Math.sin(performance.now() * 0.003) * 0.15;
+      if (g.portalMat) g.portalMat.opacity = 0.58 + Math.sin(performance.now() * 0.003) * 0.18;
       if (g.torus) g.torus.rotation.z += dt * 1.2;
     }
     if (this.fountainWater) this.fountainWater.material.emissiveIntensity = 0.35 + Math.sin(performance.now() * 0.002) * 0.1;
