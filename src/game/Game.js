@@ -294,6 +294,10 @@ export class Game {
         this.summonShadowArmy();
         return;
       }
+      if (e.code === 'KeyJ') {
+        this.toggleQuestPanel();
+        return;
+      }
       if (e.code === 'KeyL') {
         this.saveGame();
         this.setMessage('Sauvegarde effectuÃ©e', 1.5);
