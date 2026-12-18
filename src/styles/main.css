@@ -1,0 +1,315 @@
+:root {
+  --bg: #0a0e1a;
+  --panel: rgba(10, 14, 26, 0.85);
+  --accent: #7c3aed;
+  --accent2: #a855f7;
+  --hp: #ef4444;
+  --mp: #3b82f6;
+  --xp: #f59e0b;
+  --text: #e5e7eb;
+  --muted: #9ca3af;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  width: 100%; height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Segoe UI", system-ui, sans-serif;
+  user-select: none;
+}
+
+#game {
+  position: fixed; inset: 0;
+  width: 100%; height: 100%;
+  display: block;
+  cursor: crosshair;
+}
+
+.overlay {
+  position: fixed; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(ellipse at center, rgba(124,58,237,0.15), rgba(0,0,0,0.9));
+  z-index: 10;
+}
+.overlay.hidden { display: none; }
+
+.panel {
+  background: var(--panel);
+  border: 1px solid rgba(124,58,237,0.4);
+  border-radius: 16px;
+  padding: 32px 40px;
+  text-align: center;
+  max-width: 520px;
+  box-shadow: 0 0 40px rgba(124,58,237,0.3);
+}
+.panel h1 { font-size: 42px; letter-spacing: 2px; color: var(--accent2); }
+.panel h2 { font-size: 22px; color: var(--muted); margin-bottom: 8px; }
+.panel .tag { color: var(--muted); font-style: italic; margin-bottom: 20px; }
+
+.btn {
+  border: none; border-radius: 10px; padding: 12px 24px;
+  font-size: 16px; cursor: pointer; margin: 6px;
+  transition: transform .1s, box-shadow .2s;
+}
+.btn.primary { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; box-shadow: 0 4px 16px rgba(124,58,237,0.4); }
+.btn.secondary { background: #1f2937; color: var(--text); border: 1px solid #374151; }
+.btn:hover { transform: translateY(-1px); }
+
+.controls { margin-top: 20px; text-align: left; }
+.controls h3 { color: var(--accent2); margin-bottom: 8px; }
+.controls ul { list-style: none; color: var(--muted); font-size: 14px; line-height: 1.8; }
+.controls b { color: var(--text); }
+
+.hud { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
+.hud.hidden { display: none; }
+
+.hud-top {
+  position: absolute; top: 16px; left: 16px; right: 16px;
+  display: flex; gap: 16px; align-items: center; flex-wrap: wrap;
+}
+.stat {
+  background: var(--panel); border: 1px solid rgba(124,58,237,0.3);
+  border-radius: 10px; padding: 8px 14px; display: flex; flex-direction: column;
+}
+.stat .label { font-size: 11px; color: var(--muted); text-transform: uppercase; }
+.stat .value { font-size: 22px; font-weight: bold; color: var(--accent2); }
+
+.bar-wrap { min-width: 220px; }
+.bar-label { font-size: 11px; color: var(--muted); text-transform: uppercase; margin-bottom: 2px; }
+.bar { height: 12px; background: #1f2937; border-radius: 6px; overflow: hidden; border: 1px solid #374151; }
+.bar .fill { height: 100%; width: 100%; transition: width .2s; }
+.bar .fill.hp { background: linear-gradient(90deg, #b91c1c, var(--hp)); }
+.bar .fill.mp { background: linear-gradient(90deg, #1d4ed8, var(--mp)); }
+.bar .fill.xp { background: linear-gradient(90deg, #b45309, var(--xp)); }
+.bar-num { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+.hud-bottom {
+  position: absolute; bottom: 84px; left: 16px; right: 170px;
+  display: flex; justify-content: space-between; align-items: flex-end;
+  gap: 12px;
+  pointer-events: none;
+}
+.target { color: var(--accent2); font-weight: bold; text-shadow: 0 0 8px #000; }
+.message { color: #fbbf24; font-weight: bold; text-shadow: 0 0 8px #000; max-width: 45%; text-align: right; }
+
+.minimap {
+  position: absolute; bottom: 84px; right: 16px;
+  width: 140px; height: 140px;
+  background: rgba(10,14,26,0.7);
+  border: 1px solid rgba(124,58,237,0.4);
+  border-radius: 8px;
+}
+
+.quest { color: #c084fc; font-size: 13px; max-width: 40%; text-shadow: 0 0 6px #000; }
+.btn.small { padding: 6px 12px; font-size: 12px; pointer-events: auto; }
+/* ---------- Rappelz-like inventory ---------- */
+.inv-panel { max-width: 1040px; width: 96%; text-align: left; padding: 24px 28px; max-height: 94vh; overflow-y: auto; }
+.inv-panel h1 { font-size: 28px; margin-bottom: 4px; }
+.inv-panel .tag { margin-bottom: 10px; }
+.inv-layout { display: flex; flex-wrap: wrap; gap: 18px; margin: 8px 0 12px; }
+.inv-left { width: 310px; flex-shrink: 0; }
+.inv-right { flex: 1 1 300px; min-width: 260px; }
+.inv-section-title { font-size: 12px; text-transform: uppercase; color: var(--muted); letter-spacing: 1px; margin-bottom: 6px; }
+.inv-doll { position: relative; width: 310px; height: 344px; margin: 0 auto; }
+.inv-doll .doll-silhouette { position: absolute; left: 50%; top: 4px; transform: translateX(-50%); width: 190px; height: 336px; pointer-events: none; }
+.inv-equip { position: absolute; inset: 0; }
+.inv-equip .inv-slot { position: absolute; width: 96px; height: 50px; min-height: 0; padding: 3px 5px; font-size: 10px; background: rgba(17,24,39,0.8); }
+.inv-equip .inv-slot .slot-label { font-size: 8px; letter-spacing: 0.5px; }
+.inv-equip .pos-helmet { left: 107px; top: 0; }
+.inv-equip .pos-chest { left: 107px; top: 84px; height: 58px; }
+.inv-equip .pos-legs { left: 107px; top: 190px; }
+.inv-equip .pos-boots { left: 107px; top: 286px; }
+.inv-equip .pos-amulet { left: 0; top: 26px; }
+.inv-equip .pos-weapon { left: 0; top: 112px; height: 54px; }
+.inv-equip .pos-ring1 { left: 214px; top: 26px; }
+.inv-equip .pos-ring2 { left: 214px; top: 84px; }
+.inv-equip .pos-gloves { left: 214px; top: 150px; }
+.inv-equip .inv-slot.equip-slot { background: rgba(26,19,48,0.8); border-color: rgba(124,58,237,0.55); }
+.inv-equip .inv-slot.equip-slot.empty { background: rgba(13,18,32,0.6); border-style: dashed; border-color: rgba(124,58,237,0.35); }
+.inv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 4px; }
+.inv-slot {
+  position: relative; background: #111827; border: 1px solid #374151;
+  border-radius: 6px; min-height: 52px; padding: 4px;
+  font-size: 11px; line-height: 1.15; overflow: hidden;
+  display: flex; flex-direction: column; justify-content: center;
+  transition: border-color .12s, background .12s;
+}
+.inv-slot.empty { background: #0d1220; border-color: #1f2937; }
+.inv-slot:hover { border-color: var(--accent2); background: rgba(124,58,237,0.12); }
+.inv-slot.drag-over { border-color: #22c55e; background: rgba(34,197,94,0.15); }
+.inv-slot .slot-label { font-size: 9px; color: var(--muted); text-transform: uppercase; margin-bottom: 2px; }
+.inv-slot .slot-item { cursor: grab; word-break: break-word; }
+.inv-slot .slot-item:active { cursor: grabbing; }
+.inv-slot.equip-slot { background: #1a1330; border-color: rgba(124,58,237,0.5); }
+.inv-stats { margin-top: 10px; font-size: 12px; color: var(--muted); line-height: 1.6; }
+.inv-stats b { color: var(--accent2); }
+.inv-stats .inv-detail { font-size: 11px; color: #6b7280; }
+.inv-actions { display: flex; gap: 8px; margin-top: 10px; }
+.inv-tooltip {
+  position: fixed; z-index: 50; display: none; pointer-events: none;
+  background: rgba(5,8,20,0.96); border: 1px solid var(--accent2);
+  border-radius: 8px; padding: 8px 10px; font-size: 12px; max-width: 220px;
+  box-shadow: 0 4px 18px rgba(0,0,0,0.6);
+}
+.inv-tooltip b { color: var(--accent2); }
+
+/* ---------- Action bar ---------- */
+.action-bar {
+  position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+  display: flex; gap: 4px; z-index: 6; pointer-events: auto;
+}
+.action-slot {
+  position: relative; width: 52px; height: 52px;
+  background: rgba(10,14,26,0.9); border: 1px solid #374151; border-radius: 8px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  font-size: 10px; text-align: center; padding: 2px; cursor: pointer;
+  transition: border-color .12s, background .12s;
+}
+.action-slot:hover { border-color: var(--accent2); background: rgba(124,58,237,0.18); }
+.action-slot.empty { color: #4b5563; }
+.action-slot .key { position: absolute; top: 2px; left: 4px; font-size: 9px; color: var(--muted); }
+.action-slot .slot-name { word-break: break-word; line-height: 1.1; }
+.action-slot.auto { border-color: #22c55e; box-shadow: 0 0 8px rgba(34,197,94,0.5); }
+.action-slot.drag-over { border-color: #22c55e; background: rgba(34,197,94,0.2); }
+.action-slot .slot-item { cursor: grab; }
+.slot-count {
+  position: absolute; right: 3px; bottom: 2px;
+  font-size: 11px; font-weight: bold; color: #fbbf24;
+  text-shadow: 0 0 4px #000;
+}
+
+/* Fenêtre de compétences : arbre (actifs + passifs) */
+.skills-panel { max-width: 980px; width: 96%; max-height: 94vh; overflow-y: auto; text-align: left; padding: 22px 26px; }
+.skills-panel h1 { font-size: 28px; letter-spacing: 1px; margin-bottom: 6px; }
+.skill-points-line { color: #fbbf24; margin-bottom: 12px; font-size: 14px; }
+.skill-layout { display: flex; gap: 18px; align-items: flex-start; flex-wrap: wrap; }
+.skill-tree-pane { flex: 1 1 560px; overflow-x: auto; padding-bottom: 4px; }
+.skill-tree { position: relative; margin: 0 auto; }
+.skill-branch-heads { position: absolute; top: 0; left: 0; right: 0; }
+.skill-branch-head { position: absolute; top: 2px; text-align: center; font-size: 11px; font-weight: bold; letter-spacing: 1px; text-transform: uppercase; }
+.skill-lines { position: absolute; left: 0; top: 0; pointer-events: none; }
+.skill-node {
+  position: absolute; width: 156px; height: 64px; border-radius: 10px;
+  border: 1px solid #374151; background: #111827; padding: 6px 9px;
+  display: flex; flex-direction: column; justify-content: center; text-align: left;
+  color: var(--text); cursor: pointer; overflow: hidden;
+  transition: border-color .12s, box-shadow .12s, background .12s;
+}
+.skill-node:hover { border-color: var(--accent2); }
+.skill-node.selected { box-shadow: 0 0 0 2px var(--accent2), 0 0 14px rgba(168,85,247,0.45); }
+.skill-node.locked { opacity: 0.45; }
+.skill-node.learned { background: #161a2e; }
+.skill-node.available { border-color: #22c55e; }
+.skill-node.maxed { border-color: #fbbf24; }
+.skill-node.draggable { cursor: grab; }
+.skill-node-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 3px; }
+.skill-node-type { font-size: 9px; font-weight: bold; letter-spacing: 0.5px; padding: 1px 5px; border-radius: 4px; }
+.skill-node-type.active { background: rgba(124,58,237,0.35); color: #ddd6fe; }
+.skill-node-type.passive { background: rgba(34,197,94,0.2); color: #86efac; }
+.skill-node-lvl { color: var(--muted); font-size: 10px; }
+.skill-node-name { font-size: 12px; font-weight: bold; line-height: 1.15; color: #e9d5ff; }
+.skill-detail { flex: 1 1 250px; min-width: 240px; background: #0d1220; border: 1px solid #374151; border-radius: 10px; padding: 14px; font-size: 13px; line-height: 1.5; }
+.skill-detail h3 { color: #c084fc; font-size: 18px; margin-bottom: 4px; }
+.skill-detail .skill-detail-type { font-size: 11px; color: var(--muted); margin-bottom: 8px; }
+.skill-detail .skill-detail-desc { color: #d1d5db; margin-bottom: 6px; }
+.skill-detail .skill-effect { color: #86efac; margin: 4px 0; }
+.skill-detail .skill-next { color: #fbbf24; margin: 4px 0; }
+.skill-detail .skill-prereq { color: var(--muted); font-size: 12px; margin: 6px 0; }
+.skill-detail .skill-prereq .ok { color: #4ade80; }
+.skill-detail .skill-prereq .ko { color: #f87171; }
+.skill-detail .skill-hint { color: var(--muted); font-size: 11px; margin-top: 8px; }
+.skill-detail .btn { margin: 8px 6px 0 0; }
+.skill-stats { border: 1px solid #374151; border-radius: 8px; padding: 10px; margin: 12px 0 0; font-size: 13px; }
+
+/* ---------- PNJ : quêtes et marchand ---------- */
+.npc-panel { max-width: 560px; width: 92%; text-align: left; padding: 24px 28px; }
+.npc-panel h2 { font-size: 26px; color: var(--accent2); margin-bottom: 12px; }
+.npc-panel .npc-text { color: #d1d5db; font-size: 14px; line-height: 1.5; margin: 8px 0; }
+.npc-panel .npc-text b { color: #fbbf24; }
+.npc-panel .btn { margin: 6px 0 0 0; }
+.npc-panel > .btn { margin-top: 16px; }
+.quest-box {
+  background: #111827; border: 1px solid rgba(124,58,237,0.45);
+  border-radius: 10px; padding: 12px 14px; margin: 10px 0;
+  font-size: 14px; line-height: 1.6; color: #e5e7eb;
+}
+.quest-box b { color: #fbbf24; font-size: 16px; }
+.shop-list { max-height: 46vh; overflow-y: auto; margin-top: 6px; }
+.shop-row {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  padding: 8px 4px; border-bottom: 1px solid #1f2937;
+}
+.shop-info { font-size: 14px; line-height: 1.4; }
+.shop-info b { color: #e5e7eb; }
+.shop-stat { color: #a855f7; font-size: 12px; margin-left: 4px; }
+.shop-desc { color: var(--muted); font-size: 12px; }
+.shop-buy { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.shop-price { color: #fbbf24; font-size: 13px; font-weight: bold; }
+.buy-btn:disabled { opacity: 0.4; cursor: default; }
+.shop-tabs { display: flex; gap: 6px; margin: 8px 0 4px; }
+.shop-tab { flex: 1; padding: 7px 10px; border-radius: 8px; background: #111827; border: 1px solid #374151; color: var(--muted); cursor: pointer; font-size: 13px; }
+.shop-tab.active { background: rgba(124,58,237,0.25); border-color: var(--accent2); color: #fff; }
+.shop-tab:hover { border-color: var(--accent2); }
+.npc-panel { max-height: 92vh; overflow-y: auto; }
+
+/* ---------- Combat : barre de l'ennemi, dégâts flottants, vignette de dégâts ---------- */
+.enemy-bar {
+  position: absolute; top: 112px; left: 50%; transform: translateX(-50%);
+  width: 340px; max-width: 80vw; text-align: center;
+}
+.enemy-bar.hidden { display: none; }
+.enemy-name { font-size: 13px; color: #fca5a5; font-weight: bold; text-shadow: 0 0 6px #000; margin-bottom: 3px; }
+.enemy-bar .bar { height: 10px; border-color: rgba(239,68,68,0.5); background: #1f1215; }
+.bar .fill.enemy { background: linear-gradient(90deg, #7f1d1d, #ef4444, #f87171); width: 100%; }
+.dmg-layer { position: fixed; inset: 0; pointer-events: none; z-index: 8; overflow: hidden; }
+.dmg-text {
+  position: absolute; left: 0; top: 0; font-weight: 800; font-size: 18px;
+  text-shadow: 0 0 4px #000, 0 2px 2px #000; white-space: nowrap; will-change: transform, opacity;
+}
+.dmg-text.dmg-hit { color: #ffffff; }
+.dmg-text.dmg-crit { color: #fbbf24; font-size: 26px; }
+.dmg-text.dmg-hurt { color: #f87171; }
+.dmg-text.dmg-heal { color: #4ade80; }
+.dmg-text.dmg-dodge { color: #7dd3fc; font-size: 15px; font-style: italic; }
+#hurt-vignette {
+  position: fixed; inset: 0; pointer-events: none; z-index: 7; opacity: 0;
+  transition: opacity .18s ease-out;
+  box-shadow: inset 0 0 140px 30px rgba(220, 38, 38, 0.75);
+}
+#hurt-vignette.show { opacity: 1; transition: none; }
+
+/* ---------- Paramètres ---------- */
+.settings-panel { max-width: 480px; width: 92%; }
+.settings-panel h1 { font-size: 30px; margin-bottom: 14px; }
+.setting-row {
+  display: flex; align-items: center; gap: 12px; margin: 10px 0;
+  text-align: left; font-size: 14px; color: var(--text);
+}
+.setting-row label { flex: 0 0 150px; color: var(--muted); }
+.setting-row input[type="range"] { flex: 1; accent-color: var(--accent2); cursor: pointer; }
+.setting-val { flex: 0 0 48px; text-align: right; color: var(--accent2); font-weight: bold; }
+.setting-row .btn.small { margin: 0; min-width: 84px; }
+.settings-note { margin: 14px 0 12px; font-size: 12px; }
+
+/* Niveau d'objet sur les cases d'inventaire */
+.inv-slot .slot-lvl { position: absolute; top: 2px; right: 4px; font-size: 9px; color: #fbbf24; font-weight: bold; }
+
+/* Rappelz-like extra equip slots */
+.inv-doll { min-height: 430px !important; height: 430px !important; }
+.inv-equip .pos-shield { left: 0; top: 52px; }
+.inv-equip .pos-belt { left: 107px; top: 132px; }
+.inv-equip .pos-earring1 { left: 214px; top: 136px; }
+.inv-equip .pos-earring2 { left: 214px; top: 194px; }
+.inv-equip .pos-cloak { left: 0; top: 252px; }
+.inv-equip .pos-helmet { left: 107px; top: 0; }
+.inv-equip .pos-chest { left: 107px; top: 72px; height: 54px; }
+.inv-equip .pos-legs { left: 107px; top: 190px; }
+.inv-equip .pos-boots { left: 107px; top: 300px; }
+.inv-equip .pos-gloves { left: 0; top: 190px; }
+.inv-equip .pos-weapon { left: 0; top: 110px; height: 54px; }
+.inv-equip .pos-ring1 { left: 214px; top: 20px; }
+.inv-equip .pos-ring2 { left: 214px; top: 78px; }
+.inv-equip .pos-amulet { left: 214px; top: 252px; }

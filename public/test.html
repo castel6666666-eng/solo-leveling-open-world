@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html><body>
+<canvas id="game"></canvas>
+<script type="module">
+import { Game } from '/src/game/Game.js';
+const canvas = document.getElementById('game');
+const game = new Game(canvas, {});
+window.game = game;
+game.startLoop();
+setTimeout(() => { try { game.start(false); console.log('STARTED OK'); } catch(e){ console.error('STARTERR', e); } }, 500);
+</script>
+</body></html>

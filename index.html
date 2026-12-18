@@ -1,0 +1,153 @@
+﻿<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Solo Leveling - Open World</title>
+  <link rel="stylesheet" href="/src/styles/main.css" />
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <!-- Start / pause screen -->
+  <div id="overlay" class="overlay">
+    <div class="panel">
+      <h1>Solo Leveling</h1>
+      <h2>Open World</h2>
+      <p class="tag">Inspiré du manga Solo Leveling</p>
+      <button id="btn-start" class="btn primary">Commencer l'aventure</button>
+      <button id="btn-continue" class="btn secondary">Continuer</button>
+      <div class="controls">
+        <h3>Contrôles</h3>
+        <ul>
+          <li><b>ZQSD / WASD</b> : se déplacer</li>
+          <li><b>Souris</b> : regarder autour (clic pour verrouiller)</li>
+          <li><b>Clic gauche</b> : attaquer (combo de 3 coups)</li>
+          <li><b>Espace</b> : esquiver (invulnérabilité brève)</li>
+          <li><b>E</b> : parler aux PNJ (quêtes, marchand : achat et vente)</li>
+          <li><b>Échap</b> : pause / menu</li>
+          <li><b>M</b> : carte / map</li>
+          <li><b>I</b> : inventaire et mannequin d'équipement</li>
+          <li><b>K</b> : compétences</li>
+          <li><b>1 à 0 / - / =</b> : barre d'action (compétences et objets)</li>
+          <li><b>L</b> : sauvegarder</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- HUD -->
+  <div id="hud" class="hud hidden">
+    <div class="hud-top">
+      <div class="stat">
+        <span class="label">Niveau</span>
+        <span id="level" class="value">1</span>
+      </div>
+      <div class="bar-wrap">
+        <div class="bar-label">PV</div>
+        <div class="bar"><div id="hp-bar" class="fill hp"></div></div>
+        <div class="bar-num" id="hp-text">100 / 100</div>
+      </div>
+      <div class="bar-wrap">
+        <div class="bar-label">PM</div>
+        <div class="bar"><div id="mp-bar" class="fill mp"></div></div>
+        <div class="bar-num" id="mp-text">50 / 50</div>
+      </div>
+      <div class="bar-wrap">
+        <div class="bar-label">XP</div>
+        <div class="bar"><div id="xp-bar" class="fill xp"></div></div>
+        <div class="bar-num" id="xp-text">0 / 100</div>
+      </div>
+      <button id="btn-mute" class="btn small">Son</button>
+    </div>
+    <div id="enemy-bar" class="enemy-bar hidden">
+      <div id="enemy-name" class="enemy-name"></div>
+      <div class="bar"><div id="enemy-hp-fill" class="fill enemy"></div></div>
+    </div>
+    <div class="hud-bottom">
+      <div id="quest" class="quest"></div>
+      <div id="target" class="target"></div>
+      <div id="message" class="message"></div>
+    </div>
+    <div id="minimap" class="minimap"></div>
+  </div>
+
+  <!-- Action bar -->
+  <div id="action-bar" class="action-bar"></div>
+
+  <!-- Inventory overlay (style Rappelz) avec mannequin d'équipement -->
+  <div id="inventory" class="overlay hidden">
+    <div class="panel inv-panel">
+      <h1>Inventaire</h1>
+      <div id="inv-gold" class="tag"></div>
+      <div class="inv-layout">
+        <div class="inv-left">
+          <div class="inv-section-title">Équipement</div>
+          <div class="inv-doll">
+            <svg class="doll-silhouette" viewBox="0 0 200 340" fill="rgba(124,58,237,0.16)" stroke="rgba(168,85,247,0.5)" stroke-width="2">
+              <circle cx="100" cy="30" r="18"/>
+              <rect x="74" y="52" width="52" height="66" rx="12"/>
+              <rect x="56" y="56" width="14" height="66" rx="7"/>
+              <rect x="130" y="56" width="14" height="66" rx="7"/>
+              <rect x="77" y="116" width="19" height="190" rx="9"/>
+              <rect x="104" y="116" width="19" height="190" rx="9"/>
+              <rect x="74" y="302" width="24" height="16" rx="7"/>
+              <rect x="102" y="302" width="24" height="16" rx="7"/>
+            </svg>
+            <div id="inv-equip" class="inv-equip"></div>
+          </div>
+          <div id="inv-stats" class="inv-stats"></div>
+        </div>
+        <div class="inv-right">
+          <div class="inv-section-title">Sac</div>
+          <div id="inv-grid" class="inv-grid"></div>
+          <div class="inv-actions">
+            <button id="btn-inv-sort" class="btn small">Trier</button>
+            <button id="btn-inv-destroy" class="btn small">Détruire</button>
+          </div>
+        </div>
+      </div>
+      <div id="inv-equipped" class="tag"></div>
+      <button id="btn-inv-close" class="btn primary">Fermer (I)</button>
+    </div>
+  </div>
+
+  <div id="pause" class="overlay hidden">
+    <div class="panel">
+      <h1>Pause</h1>
+      <button id="btn-resume" class="btn primary">Reprendre</button>
+      <button id="btn-settings" class="btn secondary">Paramètres</button>
+      <button id="btn-quit" class="btn secondary">Quitter au menu</button>
+    </div>
+  </div>
+
+  <!-- Paramètres (pause) -->
+  <div id="settings" class="overlay hidden">
+    <div class="panel settings-panel">
+      <h1>Paramètres</h1>
+      <div class="setting-row">
+        <label for="set-sens">Sensibilité souris</label>
+        <input id="set-sens" type="range" min="0.3" max="2.5" step="0.1" value="1" />
+        <span id="set-sens-val" class="setting-val">1.0</span>
+      </div>
+      <div class="setting-row">
+        <label for="set-vol">Volume</label>
+        <input id="set-vol" type="range" min="0" max="100" step="5" value="70" />
+        <span id="set-vol-val" class="setting-val">70 %</span>
+      </div>
+      <div class="setting-row">
+        <label>Qualité graphique</label>
+        <button id="btn-quality" class="btn small">Haute</button>
+      </div>
+      <p class="tag settings-note">Sauvegarde automatique toutes les 45 secondes.</p>
+      <button id="btn-settings-close" class="btn primary">Fermer (Échap)</button>
+    </div>
+  </div>
+
+
+  <div id="hurt-vignette"></div>
+  <div id="dmg-layer"></div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
