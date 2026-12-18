@@ -1,13 +1,13 @@
-import * as THREE from 'three';
+﻿import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { dungeonTheme } from './Dungeon.js';
 
-// Plan de la ville (mètres)
-const ROAD_CENTERS = [-150, -90, -30, 30, 90, 150]; // rues disposées autour des blocs
+// Plan de la ville (m├¿tres)
+const ROAD_CENTERS = [-150, -90, -30, 30, 90, 150]; // rues dispos├®es autour des blocs
 const CELL_CENTERS = [-180, -120, -60, 0, 60, 120, 180]; // centres des blocs
 const ROAD_W = 16;
 // Circulation : une voie par sens sur les rues de la grille, assez loin du trottoir
-// pour ne pas toucher les voitures garées.
+// pour ne pas toucher les voitures gar├®es.
 const TRAFFIC_LANE = 3.0;
 const TRAFFIC_CENTERS = [-90, -30, 30, 90];
 const SIDEWALK_W = 3.5;
@@ -15,11 +15,11 @@ const RIVER_Z = 122;
 const RIVER_HALF = 10;
 const BRIDGE_XS = [-150, -90, -30, 0, 30, 90, 150];
 
-const SIGN_TEXTS = ['CAFÉ', '24H', 'RAMEN', 'PHARMACIE', 'HÔTEL', 'MARCHÉ', 'GYM', 'LIBRAIRIE', 'BANQUE', 'SEOUL', 'CHICKEN', 'KARAOKÉ', 'STUDIO', 'CLINIQUE', 'BOUTIQUE', 'BISTROT', 'ÉPICERIE', 'TÉLÉCOM'];
+const SIGN_TEXTS = ['CAF├ë', '24H', 'RAMEN', 'PHARMACIE', 'H├öTEL', 'MARCH├ë', 'GYM', 'LIBRAIRIE', 'BANQUE', 'SEOUL', 'CHICKEN', 'KARAOK├ë', 'STUDIO', 'CLINIQUE', 'BOUTIQUE', 'BISTROT', '├ëPICERIE', 'T├ëL├ëCOM'];
 const SIGN_COLORS = ['#ff4d8d', '#38bdf8', '#fbbf24', '#a855f7', '#34d399', '#fb7185', '#f97316', '#e2e8f0'];
 const CAR_COLORS = [0x2b3442, 0x8a93a6, 0xd9dde4, 0x1a1a1e, 0x7f1d1d, 0x1e3a5f, 0xb45309, 0x3f6212, 0x9ca3af];
 
-// Modèles du village volcanique de Jeju (cases, arbres tropicaux, rochers)
+// Mod├¿les du village volcanique de Jeju (cases, arbres tropicaux, rochers)
 const VOLCANO_KIT = [
   { url: '/models/city-real/cottage-house.glb', x: -64, z: -56, ry: 0.4, s: 3.2, half: 5.5 },
   { url: '/models/city-real/cape-cod-house.glb', x: 62, z: -66, ry: -0.6, s: 3.2, half: 5.5 },
@@ -44,7 +44,7 @@ const VOLCANO_KIT = [
   { url: '/models/city-kit/mobiliario/cerca_madeira.glb', x: 34, z: -46, ry: 0.4, s: 2.2 },
 ];
 
-// Modèles du Royaume des Démons (tours sombres teintées)
+// Mod├¿les du Royaume des D├®mons (tours sombres teint├®es)
 const DEMON_TINT = [0.42, 0.32, 0.52];
 const DEMON_KIT = [
   { url: '/models/city-real/futuristic-skyscraper.glb', x: -96, z: -92, ry: 0, s: 12, half: 16, tint: DEMON_TINT },
@@ -127,7 +127,7 @@ function makeInstanced(geo, mat, items, opts = {}) {
 export class World {
   constructor(scene, city = null) {
     this.scene = scene;
-    this.city = city || { id: 'seoul', name: 'Séoul', gates: [], palette: {}, seed: 0 };
+    this.city = city || { id: 'seoul', name: 'S├®oul', gates: [], palette: {}, seed: 0 };
     this.palette = { ground: '#2a2d36', road: '#1b1d24', sidewalk: '#676c76', plaza: '#4a4e59', border: 0x6a6f7c, ...(this.city.palette || {}) };
     this.dn = cityDayNight(this.city);
     this.size = 420;
@@ -140,7 +140,7 @@ export class World {
     this.setupSky();
     this.buildGround();
     if (this.theme === 'modern') {
-      // Séoul : grille de rues, immeubles, parc, rivière, circulation, pluie.
+      // S├®oul : grille de rues, immeubles, parc, rivi├¿re, circulation, pluie.
       this.buildRoads();
       this.buildCity();
       this.buildPlaza();
@@ -152,7 +152,7 @@ export class World {
       this.buildRain();
       this.buildTraffic();
     } else {
-      // Jeju (volcan) et Royaume des Démons : décor propre à chaque thème.
+      // Jeju (volcan) et Royaume des D├®mons : d├®cor propre ├á chaque th├¿me.
       this.buildPlaza();
       if (this.theme === 'volcano') this.buildVolcanoTheme();
       else this.buildDemonTheme();
@@ -188,7 +188,7 @@ export class World {
   }
 
   setupSky() {
-    // Ciel dégradé dont les couleurs changent avec l'heure.
+    // Ciel d├®grad├® dont les couleurs changent avec l'heure.
     const skyMat = new THREE.ShaderMaterial({
       uniforms: {
         topColor: { value: new THREE.Color('#1c57bd') },
@@ -206,7 +206,7 @@ export class World {
     this.scene.add(sky);
     this.skyMat = skyMat;
 
-    // Étoiles, visibles seulement la nuit.
+    // ├ëtoiles, visibles seulement la nuit.
     const starCount = 500;
     const pos = new Float32Array(starCount * 3);
     for (let i = 0; i < starCount; i++) {
@@ -234,10 +234,10 @@ export class World {
     this.scene.fog = new THREE.FogExp2(0x141c34, fogDensity);
   }
 
-  // Positionne le soleil, la lune, le ciel et les lumières selon l'heure (0 à 1).
+  // Positionne le soleil, la lune, le ciel et les lumi├¿res selon l'heure (0 ├á 1).
   updateDayNight() {
     const angle = this.time * Math.PI * 2;
-    const h = Math.sin(angle); // hauteur du soleil : -1 (minuit) à 1 (midi)
+    const h = Math.sin(angle); // hauteur du soleil : -1 (minuit) ├á 1 (midi)
     const day = THREE.MathUtils.smoothstep(h, -0.12, 0.25);
     const len = Math.hypot(Math.cos(angle), h, Math.sin(angle) * 0.55 + 0.2) || 1;
     const dx = Math.cos(angle) / len, dy = h / len, dz = (Math.sin(angle) * 0.55 + 0.2) / len;
@@ -278,7 +278,7 @@ export class World {
     }
   }
 
-  // Ville plate : les rues et les trottoirs sont au même niveau que le sol
+  // Ville plate : les rues et les trottoirs sont au m├¬me niveau que le sol
   heightAt() {
     return 0;
   }
@@ -298,7 +298,7 @@ export class World {
       c.fillStyle = `rgba(${Math.max(0, Math.min(255, r0 + d))},${Math.max(0, Math.min(255, g0 + d))},${Math.max(0, Math.min(255, b0 + d))},${a})`;
       c.fillRect(x, y, 1 + Math.random() * 3, 1 + Math.random() * 3);
     }
-    // quelques taches plus grandes pour casser l'uniformité
+    // quelques taches plus grandes pour casser l'uniformit├®
     for (let i = 0; i < Math.floor(spots * 0.04); i++) {
       const x = Math.random() * size, y = Math.random() * size;
       const d = Math.floor(Math.random() * 24 - 12);
@@ -374,14 +374,14 @@ export class World {
       this.scene.add(sw);
     }
 
-    // marquage au sol : lignes jaunes centrales et pointillés blancs
+    // marquage au sol : lignes jaunes centrales et pointill├®s blancs
     const yellow = [];
     const white = [];
     const inRiver = (z) => Math.abs(z - RIVER_Z) < RIVER_HALF + 2;
     const nearCross = (v, list) => list.some((c) => Math.abs(v - c) < ROAD_W / 2 + 3);
     const addDashes = (fixed, isVertical, isBlvd = false) => {
       for (let t = -L / 2 + 4; t <= L / 2 - 4; t += 8) {
-        // plan incliné (rx = -90°) : l'échelle locale Y devient la profondeur (axe Z du monde)
+        // plan inclin├® (rx = -90┬░) : l'├®chelle locale Y devient la profondeur (axe Z du monde)
         if (isVertical) {
           if (inRiver(t)) continue;
           if (!isBlvd && nearCross(t, ROAD_CENTERS)) continue;
@@ -405,15 +405,15 @@ export class World {
     this.scene.add(makeInstanced(unitPlane, new THREE.MeshBasicMaterial({ color: 0xd9b13b }), yellow));
     this.scene.add(makeInstanced(unitPlane, new THREE.MeshBasicMaterial({ color: 0xd7dbe2 }), white));
 
-    // passages piétons aux carrefours (zébras)
+    // passages pi├®tons aux carrefours (z├®bras)
     const zebra = [];
     for (const ix of ROAD_CENTERS) {
       for (const iz of ROAD_CENTERS) {
         for (const s of [-1, 1]) {
           for (let k = -6; k <= 6; k++) {
-            // traversée nord/sud du carrefour
+            // travers├®e nord/sud du carrefour
             zebra.push({ x: ix + k * 1.15, y: 0.048, z: iz + s * (ROAD_W / 2 + 2.2), sx: 0.6, sy: 3.2, sz: 1, rx: -Math.PI / 2 });
-            // traversée est/ouest
+            // travers├®e est/ouest
             zebra.push({ x: ix + s * (ROAD_W / 2 + 2.2), y: 0.048, z: iz + k * 1.15, sx: 3.2, sy: 0.6, sz: 1, rx: -Math.PI / 2 });
           }
         }
@@ -421,7 +421,7 @@ export class World {
     }
     this.scene.add(makeInstanced(unitPlane, new THREE.MeshBasicMaterial({ color: 0xcfd5dd, transparent: true, opacity: 0.82 }), zebra));
 
-    // ponts au-dessus de la rivière
+    // ponts au-dessus de la rivi├¿re
     const deckMat = new THREE.MeshStandardMaterial({ color: 0x2c3038, roughness: 0.85, metalness: 0.1 });
     const railMat = new THREE.MeshStandardMaterial({ color: 0x8a909c, roughness: 0.4, metalness: 0.7 });
     for (const bx of BRIDGE_XS) {
@@ -437,7 +437,7 @@ export class World {
     }
   }
 
-  // ---------- Textures de façades ----------
+  // ---------- Textures de fa├ºades ----------
   makeFacadeTexture(style) {
     const canvas = document.createElement('canvas');
     canvas.width = 512; canvas.height = 1024;
@@ -507,10 +507,10 @@ export class World {
     c.scale(2, 2);
     c.fillStyle = '#232733';
     c.fillRect(0, 0, 512, 128);
-    // bandeau supérieur
+    // bandeau sup├®rieur
     c.fillStyle = '#171b24';
     c.fillRect(0, 0, 512, 22);
-    // 2 boutiques vitrées par tuile
+    // 2 boutiques vitr├®es par tuile
     for (let s = 0; s < 2; s++) {
       const ox = s * 256;
       // vitrine
@@ -575,7 +575,7 @@ export class World {
 
     for (const bx of CELL_CENTERS) {
       for (const bz of CELL_CENTERS) {
-        // cellules réservées : place, places des failles, parc, berges de la rivière
+        // cellules r├®serv├®es : place, places des failles, parc, berges de la rivi├¿re
         if (bx === 0 && bz === 0) continue;
         if ((bx === 60 || bx === -60) && bz === 0) continue;
         if (bx === 0 && bz === -60) continue;
@@ -628,7 +628,7 @@ export class World {
       this.scene.add(b2);
     }
 
-    // fontaine (au sud de la place, le joueur apparaît au centre)
+    // fontaine (au sud de la place, le joueur appara├«t au centre)
     const fx = 0, fz = 16;
     const stoneMat = new THREE.MeshStandardMaterial({ color: 0x7c8290, roughness: 0.7, metalness: 0.1 });
     const base = new THREE.Mesh(new THREE.CylinderGeometry(5.2, 5.6, 0.9, 28), stoneMat);
@@ -690,7 +690,7 @@ export class World {
       this.colliders.push({ minX: tx - 1.15, maxX: tx + 1.15, minZ: tz - 1.15, maxZ: tz + 1.15 });
     }
 
-    // éclairage de la place
+    // ├®clairage de la place
     const plazaLightCol = this.theme === 'volcano' ? 0xffa040 : this.theme === 'demon' ? 0xb07cff : 0xffd9a0;
     for (const [lx, lz] of [[-12, -10], [12, -10], [-12, 12], [12, 12]]) {
       const light = new THREE.PointLight(plazaLightCol, 26, 34, 1.8);
@@ -776,7 +776,7 @@ export class World {
       grass.position.set(120, 0.03, cz);
       grass.receiveShadow = true;
       this.scene.add(grass);
-      // allée centrale
+      // all├®e centrale
       const path = new THREE.Mesh(new THREE.PlaneGeometry(4, 44), pathMat);
       path.rotation.x = -Math.PI / 2;
       path.position.set(120, 0.045, cz);
@@ -820,7 +820,7 @@ export class World {
       wall.receiveShadow = true;
       this.scene.add(wall);
     }
-    // promenade le long de la rivière
+    // promenade le long de la rivi├¿re
     const walkMat = new THREE.MeshStandardMaterial({ color: 0x494d57, roughness: 0.92 });
     for (const s of [-1, 1]) {
       const p = new THREE.Mesh(new THREE.PlaneGeometry(this.size, 6), walkMat);
@@ -850,7 +850,7 @@ export class World {
     };
     for (const rc of ROAD_CENTERS) {
       for (let t = -180; t <= 180; t += 40) {
-        // lampadaires le long des rues nord-sud, bras vers la chaussée
+        // lampadaires le long des rues nord-sud, bras vers la chauss├®e
         if (!inRiver(t)) {
           addLamp(rc - (ROAD_W / 2 + 1.2), t + 10, Math.PI / 2);
           addLamp(rc + (ROAD_W / 2 + 1.2), t + 10, -Math.PI / 2);
@@ -894,7 +894,7 @@ export class World {
     }
     for (const [x, z, h] of trees) this.addTree(x, z, h);
 
-    // voitures garées le long des trottoirs
+    // voitures gar├®es le long des trottoirs
     const cars = [];
     const carCol = mulberry32(2024);
     const nearCross = (v, list) => list.some((c) => Math.abs(v - c) < ROAD_W / 2 + 7);
@@ -902,14 +902,14 @@ export class World {
       for (let t = -192; t <= 192; t += 26) {
         for (const s of [-1, 1]) {
           if (carCol() > 0.5) continue;
-          // rue nord-sud : voiture orientée selon l'axe z
+          // rue nord-sud : voiture orient├®e selon l'axe z
           if (!inRiver(t) && !nearCross(t, ROAD_CENTERS)) {
             const x = rc + s * 5.6;
             const z = t + (carCol() - 0.5) * 4;
             const ry = s > 0 ? 0 : Math.PI;
             cars.push({ x, z, ry, color: CAR_COLORS[Math.floor(carCol() * CAR_COLORS.length)] });
           }
-          // rue est-ouest : voiture orientée selon l'axe x
+          // rue est-ouest : voiture orient├®e selon l'axe x
           if (carCol() < 0.6) {
             const z = rc + s * 5.6;
             const x = t + (carCol() - 0.5) * 4;
@@ -968,7 +968,7 @@ export class World {
   }
 
   buildNamsan() {
-    // colline et tour de Séoul en arrière-plan (hors de la zone jouable)
+    // colline et tour de S├®oul en arri├¿re-plan (hors de la zone jouable)
     const hillMat = new THREE.MeshStandardMaterial({ color: 0x16281c, roughness: 0.95 });
     const hill = new THREE.Mesh(new THREE.ConeGeometry(62, 52, 20), hillMat);
     hill.position.set(-250, 26, -190);
@@ -1063,14 +1063,14 @@ export class World {
     const px = car.axis === 'z' ? car.fixed + car.lane : aheadT;
     const pz = car.axis === 'z' ? aheadT : car.fixed + car.lane;
     if (playerPos && Math.hypot(playerPos.x - px, playerPos.z - pz) < 2.7) return true;
-    // Aux croisements, les voitures qui roulent en x cèdent le passage à celles en z.
+    // Aux croisements, les voitures qui roulent en x c├¿dent le passage ├á celles en z.
     if (car.axis === 'x') {
       for (const o of this.traffic) {
         if (o === car || o.axis !== 'z') continue;
         if (Math.abs(o.fixed + o.lane - px) < 3.2 && Math.abs(o.t - pz) < 3.2) return true;
       }
     }
-    // Obstacles fixes : voitures garées, bâtiments, fontaine...
+    // Obstacles fixes : voitures gar├®es, b├ótiments, fontaine...
     const halfX = car.axis === 'z' ? 1.3 : 2.5;
     const halfZ = car.axis === 'z' ? 2.5 : 1.3;
     for (const c of this.colliders) {
@@ -1132,7 +1132,7 @@ export class World {
     for (const def of (this.city.gates || [])) this.addGate({ ...def });
   }
 
-  // Applique l'état sauvegardé : portails restants (avec leur niveau) et portails en attente de réapparition.
+  // Applique l'├®tat sauvegard├® : portails restants (avec leur niveau) et portails en attente de r├®apparition.
   applyGateState(savedGates = []) {
     this.resetGates();
     const savedIds = new Set(savedGates.map((g) => g.id));
@@ -1235,7 +1235,7 @@ export class World {
       this.scene.add(obj);
     };
 
-    // Jeju et Royaume des Démons : décor propre au thème, sans les immeubles de Séoul.
+    // Jeju et Royaume des D├®mons : d├®cor propre au th├¿me, sans les immeubles de S├®oul.
     if (this.theme === 'volcano' || this.theme === 'demon') {
       const defs = this.theme === 'volcano' ? VOLCANO_KIT : DEMON_KIT;
       const loaded = await Promise.all(defs.map((d) => load(d.url)));
@@ -1260,11 +1260,11 @@ export class World {
         count++;
         if (d.half) this.colliders.push({ minX: d.x - d.half, maxX: d.x + d.half, minZ: d.z - d.half, maxZ: d.z + d.half });
       });
-      console.log('[city-kit] thème', this.theme, 'modèles chargés:', count);
+      console.log('[city-kit] th├¿me', this.theme, 'mod├¿les charg├®s:', count);
       return;
     }
 
-    // Bâtiments réalistes (remplacement des anciens blocs low-poly)
+    // B├ótiments r├®alistes (remplacement des anciens blocs low-poly)
     const buildingDefs = [
       { url: '/models/city-real/brick-apartment-building.glb', x: -45, z: -45, ry: 0, s: 4.0 },
       { url: '/models/city-real/convenience-store-building.glb', x: 45, z: -45, ry: Math.PI, s: 4.0 },
@@ -1278,7 +1278,7 @@ export class World {
       { url: '/models/city-real/downtown-storefront-row.glb', x: 165, z: -105, ry: Math.PI, s: 4.0 },
       { url: '/models/city-real/corner-grocery-store.glb', x: -165, z: 165, ry: 0, s: 3.8 },
       { url: '/models/city-real/city-block-corner-building.glb', x: 165, z: -165, ry: 0, s: 3.8 },
-      // Assets réalistes CC0 (Mint)
+      // Assets r├®alistes CC0 (Mint)
       { url: '/models/city-real/downtown-city-diorama.glb', x: -105, z: 45, ry: 0, s: 14.0 },
       { url: '/models/city-real/cyberpunk-city-block.glb', x: 105, z: 105, ry: Math.PI/4, s: 14.0 },
       { url: '/models/city-real/japanese-city-building.glb', x: -45, z: -105, ry: 0, s: 10.0 },
@@ -1327,7 +1327,7 @@ export class World {
         this.colliders.push({ minX: d.x - 1.6, maxX: d.x + 1.6, minZ: d.z - 2.6, maxZ: d.z + 2.6 });
       }
     });
-    // Remplacer les immeubles procéduraux par des modèles GLB (par quartier)
+    // Remplacer les immeubles proc├®duraux par des mod├¿les GLB (par quartier)
     const slotPalettes = {
       center: [
         '/models/city-real/brick-apartment-building.glb',
@@ -1373,14 +1373,14 @@ export class World {
       const box = new THREE.Box3().setFromObject(obj);
       const size = new THREE.Vector3(); box.getSize(size);
       if (size.x < 0.001 || size.y < 0.001 || size.z < 0.001) return false;
-      // échelle pour remplir le slot
+      // ├®chelle pour remplir le slot
       const targetW = slot.w * 0.95;
       const targetD = slot.d * 0.95;
       const sx = targetW / size.x;
       const sz = targetD / size.z;
       const finalS = Math.min(sx, sz);
       obj.scale.setScalar(finalS);
-      // recentrer au sol après scale+rotation
+      // recentrer au sol apr├¿s scale+rotation
       const box2 = new THREE.Box3().setFromObject(obj);
       const center = new THREE.Vector3(); box2.getCenter(center);
       const minY = box2.min.y;
@@ -1405,7 +1405,7 @@ export class World {
     let placed = 0;
     for (const slot of (this.buildingSlots || [])) {
       const pal = slotPalettes[slot.district] || slotPalettes.outer;
-      // choix déterministe par position et par ville
+      // choix d├®terministe par position et par ville
       const idx = Math.abs((Math.floor((slot.x * 73856093) ^ (slot.z * 19349663)) + (this.city.seed || 0) * 7919)) % pal.length;
       const url = pal[idx];
       const src = paletteLoaded[url];
@@ -1414,10 +1414,10 @@ export class World {
       const ry = ((Math.abs(Math.floor(slot.x + slot.z * 7)) % 4) * Math.PI) / 2;
       if (placeFitted(m, slot, ry)) placed++;
     }
-    console.log('[city-kit] modèles chargés:', count, 'bâtiments GLB:', placed);
+    console.log('[city-kit] mod├¿les charg├®s:', count, 'b├ótiments GLB:', placed);
   }
 
-  // Braises / poussières lumineuses qui montent dans le ciel de la ville.
+  // Braises / poussi├¿res lumineuses qui montent dans le ciel de la ville.
   buildEmbers(color, count, speed = 3) {
     const geo = new THREE.BufferGeometry();
     const positions = new Float32Array(count * 3);
@@ -1433,7 +1433,7 @@ export class World {
     this.scene.add(this.embers);
   }
 
-  // Fissures lumineuses au sol (lave ou énergie démoniaque).
+  // Fissures lumineuses au sol (lave ou ├®nergie d├®moniaque).
   buildGroundCracks(colors, count, rand) {
     const items = [];
     for (let i = 0; i < count; i++) {
@@ -1445,7 +1445,7 @@ export class World {
     this.scene.add(makeInstanced(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0xffffff }), items));
   }
 
-  // Enseignes néon autour de la place de Séoul.
+  // Enseignes n├®on autour de la place de S├®oul.
   buildNeonSigns() {
     const poleMat = new THREE.MeshStandardMaterial({ color: 0x22262e, roughness: 0.5, metalness: 0.7 });
     const spots = [[-26, -26], [26, -26], [-26, 26], [26, 26], [-26, 0], [26, 0]];
@@ -1465,10 +1465,10 @@ export class World {
     });
   }
 
-  // ---------- Jeju : île volcanique ----------
+  // ---------- Jeju : ├«le volcanique ----------
   buildVolcanoTheme() {
     const rand = mulberry32(1701);
-    // mer autour de l'île et socle rocheux
+    // mer autour de l'├«le et socle rocheux
     const sea = new THREE.Mesh(new THREE.PlaneGeometry(1800, 1800), new THREE.MeshStandardMaterial({ color: 0x0f3b58, roughness: 0.22, metalness: 0.45, emissive: 0x06243a, emissiveIntensity: 0.5 }));
     sea.rotation.x = -Math.PI / 2;
     sea.position.y = -1.8;
@@ -1516,7 +1516,7 @@ export class World {
       if (pools.some(([px, pz, pr]) => Math.hypot(x - px, z - pz) < pr + 4)) continue;
       this.addTree(x, z, 5 + rand() * 3);
     }
-    // volcans en arrière-plan
+    // volcans en arri├¿re-plan
     const coneMat = new THREE.MeshStandardMaterial({ color: 0x2a2420, roughness: 0.96 });
     const glowMat = new THREE.MeshBasicMaterial({ color: 0xff6a1a });
     for (const [vx, vz, r, h] of [[-250, -200, 62, 52], [235, -170, 48, 40], [210, 220, 55, 44]]) {
@@ -1539,7 +1539,7 @@ export class World {
     this.buildEmbers(0xff8a3a, 240, 3.2);
   }
 
-  // ---------- Royaume des Démons : forteresse sombre ----------
+  // ---------- Royaume des D├®mons : forteresse sombre ----------
   buildDemonTheme() {
     const rand = mulberry32(5309);
     // lune de sang dans le ciel
@@ -1660,7 +1660,7 @@ export class World {
       }
       pos.needsUpdate = true;
     }
-    // circulation (voitures qui roulent, freinent et s'arrêtent si besoin)
+    // circulation (voitures qui roulent, freinent et s'arr├¬tent si besoin)
     if (this.traffic) {
       for (const car of this.traffic) {
         const target = this._carBlocked(car, playerPos) ? 0 : car.speed;
