@@ -28,12 +28,13 @@ export class Dungeon {
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(this.theme.fog);
     this.scene.fog = new THREE.FogExp2(this.theme.fog, 0.015);
-    this.size = 112;
-    this.centerZ = -18;
-    this.rx = this.theme.rx || 30;
-    this.rz = this.theme.rz || 48;
-    this.exitZ = 34.2;
-    this.bossPosition = new THREE.Vector3(0, 0, this.centerZ - this.rz + 8);
+    // Grotte plus grande (style donjon Rappelz)
+    this.size = 180;
+    this.centerZ = -30;
+    this.rx = (this.theme.rx || 30) + 10;
+    this.rz = (this.theme.rz || 48) + 28;
+    this.exitZ = 44.2;
+    this.bossPosition = new THREE.Vector3(0, 0, this.centerZ - this.rz + 10);
     this.colliders = [];
     this.gates = [];
     this.time = 0;

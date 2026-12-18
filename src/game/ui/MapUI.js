@@ -82,6 +82,10 @@ export default {
     const cx = w / 2, cz = h / 2;
     const zOff = this.inDungeon ? (this.dungeon.centerZ || 0) : 0;
     if (!this.inDungeon) {
+      // Limite ville (bord de carte)
+      c.strokeStyle = '#f59e0b';
+      c.lineWidth = 2;
+      c.strokeRect(1, 1, w - 2, h - 2);
       // quartiers / blocs
       c.fillStyle = '#1a2233';
       c.fillRect(2, 2, w - 4, h - 4);
