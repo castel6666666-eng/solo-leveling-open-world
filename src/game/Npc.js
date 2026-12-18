@@ -301,7 +301,7 @@ export class Npc {
     // cristal flottant devant le PNJ
     const cx = this.def.x + Math.sin(yaw) * 1.15;
     const cz = this.def.z + Math.cos(yaw) * 1.15;
-    const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.3, 0), melody);
+    const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.3, 0), runeMat);
     crystal.scale.set(1, 1.7, 1);
     crystal.position.set(cx, 2.0, cz);
     this.scene.add(crystal);

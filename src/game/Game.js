@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+﻿import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { RGBELoader } from 'three/examples/jsm/loaders/RGBELoader.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
@@ -16,7 +16,7 @@ import { Input } from './Input.js';
 import { LevelSystem } from './LevelSystem.js';
 import { QuestSystem } from './QuestSystem.js';
 import { AudioManager } from './AudioManager.js';
-import { Inventory, ITEMS, EQUIP_SLOTS, EQUIP_LABELS, isEquipment, getItem, statText } from './Inventory.js';
+import { Inventory, ITEMS, EQUIP_SLOTS, EQUIP_LABELS, isEquipment, getItem, statText, rollLoot } from './Inventory.js';
 import { SKILLS, skillBonus } from '../domain/definitions/skills.js';
 import { EventBus } from '../application/events/EventBus.js';
 import { CombatSystem } from '../application/systems/CombatSystem.js';
@@ -28,7 +28,7 @@ import mapUi from './ui/MapUI.js';
 import settingsUi from './ui/SettingsUI.js';
 import combatFx from './CombatFx.js';
 
-// Marchand : objets à l'achat (prix = valeur de l'objet à son niveau de base)
+// Marchand : objets Ã  l'achat (prix = valeur de l'objet Ã  son niveau de base)
 const SHOP_STOCK = [
   { id: 'potion_hp', price: 15 },
   { id: 'potion_mp', price: 20 },
@@ -57,7 +57,7 @@ const SHOP_STOCK = [
   { id: 'amulet_def', price: 120 },
 ];
 
-// Migration des anciennes barres d'action : les entrées étaient des chaînes
+// Migration des anciennes barres d'action : les entrÃ©es Ã©taient des chaÃ®nes
 // ('dash', 'item:potion_hp') au lieu de { type, id }.
 function normalizeActionBarEntry(entry) {
   if (!entry) return null;
@@ -88,7 +88,7 @@ export class Game {
     const pmrem = new THREE.PMREMGenerator(this.renderer);
     this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     pmrem.dispose();
-    // HDRI Poly Haven (CC0) pour un éclairage/reflets plus réalistes
+    // HDRI Poly Haven (CC0) pour un Ã©clairage/reflets plus rÃ©alistes
     new RGBELoader().load('/hdr/modern_buildings_night_1k.hdr', (tex) => {
       const pm = new THREE.PMREMGenerator(this.renderer);
       const env = pm.fromEquirectangular(tex).texture;
@@ -109,13 +109,13 @@ export class Game {
 
     this.cityScene = this.scene;
     this.composer = new EffectComposer(this.renderer);
-    // Anticrénelage (MSAA) du rendu final : bords du personnage plus nets.
+    // AnticrÃ©nelage (MSAA) du rendu final : bords du personnage plus nets.
     this.composer.renderTarget1.samples = 4;
     this.composer.renderTarget2.samples = 4;
     this.composer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderPass = new RenderPass(this.scene, this.camera);
     this.composer.addPass(this.renderPass);
-    // Seuil plus haut : seuls les éléments vraiment lumineux brillent (évite d'éblouir avec les modèles clairs).
+    // Seuil plus haut : seuls les Ã©lÃ©ments vraiment lumineux brillent (Ã©vite d'Ã©blouir avec les modÃ¨les clairs).
     const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.22, 0.5, 1.05);
     this.composer.addPass(bloom);
     this.composer.addPass(new OutputPass());
@@ -136,7 +136,7 @@ export class Game {
       else this.togglePause();
     };
 
-    // Villes : chacune a sa scène, son décor, ses PNJ et ses portails de donjon.
+    // Villes : chacune a sa scÃ¨ne, son dÃ©cor, ses PNJ et ses portails de donjon.
     this.cities = {};
     this.citySaveStates = {};
     this.cityId = CITY_DEFS[0].id;
@@ -144,7 +144,7 @@ export class Game {
     this.world = firstCity.world;
     this.cityScene = firstCity.scene;
     this.npcs = firstCity.npcs;
-    // Modèle du joueur : le rôdeur.
+    // ModÃ¨le du joueur : le rÃ´deur.
     try { this.player = new Player(this.scene, this.world, this.levelSystem, this.input, this.models.hoodedRogue || this.models.hero, this.audio); } catch (e) { console.error('Player error:', e); this.player = new Player(this.scene, this.world, this.levelSystem, this.input, null, this.audio); }
 
     this.enemies = [];
@@ -220,7 +220,7 @@ export class Game {
     this.mapCanvas = mapCanvas;
     this.mapCtx = mapCanvas.getContext('2d');
 
-    // drops, projectiles, textes de dégâts et attaques télégraphiées
+    // drops, projectiles, textes de dÃ©gÃ¢ts et attaques tÃ©lÃ©graphiÃ©es
     this.drops = [];
     this.projectiles = [];
     this.damageTexts = [];
@@ -239,10 +239,10 @@ export class Game {
     deathOv.style.cssText = 'position:fixed;inset:0;z-index:16;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,0.85);';
     const deathPanel = document.createElement('div');
     deathPanel.style.cssText = 'background:rgba(10,14,26,0.9);border:1px solid rgba(239,68,68,0.5);border-radius:16px;padding:32px 40px;text-align:center;';
-    deathPanel.innerHTML = '<h1 style="color:#ef4444;font-size:36px;">Vous êtes tombé</h1><p id="death-msg" style="color:#9ca3af;margin:12px 0 20px;">Niveau ' + this.levelSystem.level + '</p>';
+    deathPanel.innerHTML = '<h1 style="color:#ef4444;font-size:36px;">Vous Ãªtes tombÃ©</h1><p id="death-msg" style="color:#9ca3af;margin:12px 0 20px;">Niveau ' + this.levelSystem.level + '</p>';
     const rebirthBtn = document.createElement('button');
     rebirthBtn.className = 'btn primary';
-    rebirthBtn.textContent = 'Renaître';
+    rebirthBtn.textContent = 'RenaÃ®tre';
     rebirthBtn.addEventListener('click', () => this.respawn());
     deathPanel.appendChild(rebirthBtn);
     deathOv.appendChild(deathPanel);
@@ -254,19 +254,19 @@ export class Game {
     skillsOv.style.cssText = 'position:fixed;inset:0;z-index:16;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,0.88);';
     const skillsPanel = document.createElement('div');
     skillsPanel.className = 'panel skills-panel';
-    skillsPanel.innerHTML = '<h1>Compétences</h1><div id="skill-points" class="skill-points-line"></div><div id="skill-list"></div><button id="btn-skills-close" class="btn primary" style="margin-top:16px;">Fermer (K)</button>';
+    skillsPanel.innerHTML = '<h1>CompÃ©tences</h1><div id="skill-points" class="skill-points-line"></div><div id="skill-list"></div><button id="btn-skills-close" class="btn primary" style="margin-top:16px;">Fermer (K)</button>';
     skillsOv.appendChild(skillsPanel);
     document.body.appendChild(skillsOv);
     this.skillsOverlay = skillsOv;
     const btnSkillsClose = skillsOv.querySelector('#btn-skills-close');
     if (btnSkillsClose) btnSkillsClose.addEventListener('click', () => this.toggleSkills(false));
 
-    // PNJ dialog overlay (quêtes / marchand)
+    // PNJ dialog overlay (quÃªtes / marchand)
     const npcDialog = document.createElement('div');
     npcDialog.id = 'npc-dialog';
     npcDialog.className = 'overlay hidden';
     npcDialog.style.zIndex = '17';
-    npcDialog.innerHTML = '<div class="panel npc-panel"><h2 id="npc-name"></h2><div id="npc-body"></div><button id="npc-close" class="btn secondary">Fermer (Échap)</button></div>';
+    npcDialog.innerHTML = '<div class="panel npc-panel"><h2 id="npc-name"></h2><div id="npc-body"></div><button id="npc-close" class="btn secondary">Fermer (Ã‰chap)</button></div>';
     document.body.appendChild(npcDialog);
     this.dialogEl = npcDialog;
     this.dialogNameEl = npcDialog.querySelector('#npc-name');
@@ -291,7 +291,7 @@ export class Game {
       }
       if (e.code === 'KeyL') {
         this.saveGame();
-        this.setMessage('Sauvegarde effectuée', 1.5);
+        this.setMessage('Sauvegarde effectuÃ©e', 1.5);
       }
       if (e.code === 'F3') {
         e.preventDefault();
@@ -336,7 +336,7 @@ export class Game {
     });
 
 
-    // Paramètres (pause) : sensibilité, volume, qualité.
+    // ParamÃ¨tres (pause) : sensibilitÃ©, volume, qualitÃ©.
     this.settingsEl = document.getElementById('settings');
     const btnSettings = document.getElementById('btn-settings');
     if (btnSettings) btnSettings.addEventListener('click', () => this.openSettings());
@@ -371,7 +371,7 @@ export class Game {
     btn.style.display = save ? 'inline-block' : 'none';
   }
 
-  // Construit une ville (scène + décor + PNJ) et la garde en mémoire.
+  // Construit une ville (scÃ¨ne + dÃ©cor + PNJ) et la garde en mÃ©moire.
   _buildCity(def, scene = null) {
     if (this.cities[def.id]) return this.cities[def.id];
     const s = scene || new THREE.Scene();
@@ -387,7 +387,7 @@ export class Game {
     return rec;
   }
 
-  // Récupère une ville ; la construit au premier voyage et applique son état sauvegardé.
+  // RÃ©cupÃ¨re une ville ; la construit au premier voyage et applique son Ã©tat sauvegardÃ©.
   _getCity(id) {
     let rec = this.cities[id];
     if (!rec) {
@@ -407,7 +407,7 @@ export class Game {
     rec.respawns = (state.respawns || []).map((r) => ({ def: { ...r.def }, timer: Math.max(1, r.timer || 5) }));
   }
 
-  // Bascule la scène active sur une ville (sans déplacer le joueur).
+  // Bascule la scÃ¨ne active sur une ville (sans dÃ©placer le joueur).
   _switchCity(id) {
     const rec = this._getCity(id);
     if (this.player.mesh.parent) this.player.mesh.parent.remove(this.player.mesh);
@@ -422,7 +422,7 @@ export class Game {
     return rec;
   }
 
-  // Voyage entre villes via le PNJ téléporteur.
+  // Voyage entre villes via le PNJ tÃ©lÃ©porteur.
   travelTo(cityId) {
     if (this.inDungeon) return;
     const def = CITY_DEFS.find((c) => c.id === cityId);
@@ -439,11 +439,11 @@ export class Game {
     this.transitionCooldown = 1.5;
     this.cityHordeTimer = 25;
     if (def.area) {
-      // Île de Jeju : les monstres attaquent directement, sans portail.
+      // ÃŽle de Jeju : les monstres attaquent directement, sans portail.
       this.spawnCityHorde(true);
-      this.setMessage(`${def.name} — ${def.subtitle} : les monstres attaquent !`, 3.5);
+      this.setMessage(`${def.name} â€” ${def.subtitle} : les monstres attaquent !`, 3.5);
     } else {
-      this.setMessage(`Bienvenue à ${def.name} — ${def.subtitle}`, 3);
+      this.setMessage(`Bienvenue Ã  ${def.name} â€” ${def.subtitle}`, 3);
     }
     this.audio.play('portal');
     this.updateHUD();
@@ -464,7 +464,7 @@ export class Game {
     this.shadows = [];
   }
 
-  // Relève l'ennemi vaincu comme ombre alliée (max 3, durée limitée).
+  // RelÃ¨ve l'ennemi vaincu comme ombre alliÃ©e (max 3, durÃ©e limitÃ©e).
   raiseShadow(e) {
     if (!e || e._killedByAlly) return;
     while (this.shadows.length >= 3) {
@@ -478,7 +478,7 @@ export class Game {
       atk, duration, scale: Math.min(1.25, (e.scale || 1) * 0.95), speed: boss ? 3.4 : 5.0,
     }));
     this.audio.play('shadow');
-    this.setMessage(`Ombre levée : elle combat à vos côtés pendant ${duration} s !`, 1.8);
+    this.setMessage(`Ombre levÃ©e : elle combat Ã  vos cÃ´tÃ©s pendant ${duration} s !`, 1.8);
   }
 
   clearDropsAndProjectiles() {
@@ -512,8 +512,8 @@ export class Game {
     }
   }
 
-  // Ville-zone de guerre (Île de Jeju) : pas de portail, une horde de monstres
-  // apparaît autour du joueur dès l'arrivée.
+  // Ville-zone de guerre (ÃŽle de Jeju) : pas de portail, une horde de monstres
+  // apparaÃ®t autour du joueur dÃ¨s l'arrivÃ©e.
   spawnCityHorde(initial = false) {
     const def = this.world.city;
     const area = def && def.area;
@@ -545,7 +545,7 @@ export class Game {
       this.enemies.push(new Enemy(this.cityScene, this.world, point, kinds[i % kinds.length], this.models, level));
     }
     if (initial) {
-      // Le boss de l'île garde la zone.
+      // Le boss de l'Ã®le garde la zone.
       const bp = findPoint(30, 44, 2.4) || new THREE.Vector3(0, 0, 40);
       this.enemies.push(new Enemy(this.cityScene, this.world, bp, 'boss', this.models, level));
     }
@@ -576,7 +576,7 @@ export class Game {
     this.currentGateId = gate.id;
     this.dungeonLevel = gate.level;
     this.dungeonName = gate.name;
-    // Mémorise la ville et la sortie pour le retour.
+    // MÃ©morise la ville et la sortie pour le retour.
     this.dungeonReturn = { cityId: this.cityId, x: gate.position.x, z: gate.position.z + 13 };
     this.collapseTimer = 0;
     this.disposeDungeon();
@@ -596,7 +596,7 @@ export class Game {
     this.dungeonWaveTimer = 35;
     this.spawnDungeonWave(true);
     this.audio.play('portal');
-    this.setMessage(`Donjon ${this.dungeonRank(gate.level)} — ${gate.name} (Niv. ${gate.level}) : le portail se referme derrière vous. Le boss vous attend au fond.`, 3.5);
+    this.setMessage(`Donjon ${this.dungeonRank(gate.level)} â€” ${gate.name} (Niv. ${gate.level}) : le portail se referme derriÃ¨re vous. Le boss vous attend au fond.`, 3.5);
     this.updateHUD();
   }
 
@@ -612,15 +612,20 @@ export class Game {
     let shadowTxt = '';
     if (this.raiseShadow) {
       this.raiseShadow(e);
-      shadowTxt = ' · Ombre extraite !';
+      shadowTxt = ` Â· ARISE ! Ombre de ${e.name || 'boss'} extraite`;
     }
-    // Bonus d'XP pour la fin du donjon (croît avec le niveau du donjon).
+    // Coffre de donjon (bonus)
+    const bonusGold = 20 * this.dungeonLevel;
+    this.inventory.gold += bonusGold;
+    const chestLoot = rollLoot('boss', Math.max(1, this.dungeonLevel - 1));
+    if (chestLoot) this.inventory.addEntry(chestLoot);
+    // Bonus d'XP pour la fin du donjon (croÃ®t avec le niveau du donjon).
     const bonusXp = 40 * this.dungeonLevel;
     const levels = this.levelSystem.gainXp(bonusXp);
-    this.setMessage(`Boss vaincu ! +${gold} or, +${bonusXp} XP${lootTxt}${shadowTxt}${levels.length ? ' · NIVEAU ' + levels[levels.length - 1] + ' !' : ''} — le donjon s'effondre...`, 3.8);
+    this.setMessage(`Boss vaincu ! +${gold + 20 * this.dungeonLevel} or, +${bonusXp} XP${lootTxt}${shadowTxt}${levels.length ? ' Â· NIVEAU ' + levels[levels.length - 1] + ' !' : ''} â€” le donjon s'effondre...`, 4.2);
     this.collapseTimer = 2.5;
     this.updateHUD();
-    // Quêtes : donjon terminé (niveau du boss vaincu)
+    // QuÃªtes : donjon terminÃ© (niveau du boss vaincu)
     const ready = this.questSystem.onDungeonClear(this.dungeonLevel) || [];
     this.announceReadyQuests(ready);
     if (this.inventoryEl && !this.inventoryEl.classList.contains('hidden')) this.renderInventory();
@@ -641,12 +646,12 @@ export class Game {
     this.currentGateId = null;
     this.collapseTimer = 0;
     this.returnToCity(false);
-    // Le joueur est de retour en ville : libérer la scène du donjon terminé
-    // (géométries/matériaux/textures) au lieu de la garder en mémoire.
+    // Le joueur est de retour en ville : libÃ©rer la scÃ¨ne du donjon terminÃ©
+    // (gÃ©omÃ©tries/matÃ©riaux/textures) au lieu de la garder en mÃ©moire.
     this.disposeDungeon();
     this.setMessage(def
-      ? `Donjon « ${this.dungeonName || level} » vaincu ! Une nouvelle faille plus dure s'ouvrira dans quelques secondes...`
-      : `Donjon « ${this.dungeonName || level} » vaincu !`, 4);
+      ? `Donjon Â« ${this.dungeonName || level} Â» vaincu ! Une nouvelle faille plus dure s'ouvrira dans quelques secondes...`
+      : `Donjon Â« ${this.dungeonName || level} Â» vaincu !`, 4);
     this.saveGame();
   }
 
@@ -659,7 +664,7 @@ export class Game {
       if (r.timer <= 0) {
         rec.respawns.splice(i, 1);
         rec.world.addGate({ ...r.def });
-        this.setMessage(`Nouvelle faille ouverte : ${r.def.name} — Niveau ${r.def.level} (plus dure !)`, 3.5);
+        this.setMessage(`Nouvelle faille ouverte : ${r.def.name} â€” Niveau ${r.def.level} (plus dure !)`, 3.5);
         this.audio.play('portal');
       }
     }
@@ -670,7 +675,7 @@ export class Game {
     this.clearDropsAndProjectiles();
     this.clearShadows();
     this.inDungeon = false;
-    // Retour dans la ville d'où le joueur est entré dans le donjon.
+    // Retour dans la ville d'oÃ¹ le joueur est entrÃ© dans le donjon.
     const ret = this.dungeonReturn || { cityId: this.cityId, x: 0, z: 0 };
     const rec = this._switchCity(ret.cityId);
     const sx = typeof ret.x === 'number' ? ret.x : 0;
@@ -682,7 +687,7 @@ export class Game {
     this.player.mesh.rotation.y = 0;
     this.transitionCooldown = 1.5;
     if (showMessage) {
-      this.setMessage(`Retour à ${rec.def.name}`, 2);
+      this.setMessage(`Retour Ã  ${rec.def.name}`, 2);
       this.audio.play('portal');
     }
     this.updateHUD();
@@ -697,7 +702,7 @@ export class Game {
     for (const npc of this.npcs) {
       npc.update(dt, t);
       if (npc.kind === 'quest') {
-        // Marqueur : jaune = quête à prendre, bleu = en cours, vert = récompense à réclamer
+        // Marqueur : jaune = quÃªte Ã  prendre, bleu = en cours, vert = rÃ©compense Ã  rÃ©clamer
         if (cur && cur.giver === npc.id) {
           const locked = !cur.accepted && (cur.minLevel || 1) > this.levelSystem.level;
           if (locked) npc.setMarkerColor(0x9ca3af);
@@ -743,18 +748,18 @@ export class Game {
     else this.renderShopDialog();
   }
 
-  // Téléporteur : liste des autres villes.
+  // TÃ©lÃ©porteur : liste des autres villes.
   renderWarpDialog() {
     const cur = this.world.city;
     const rows = CITY_DEFS.filter((c) => c.id !== cur.id).map((c) => {
       const levels = (c.gates || []).map((g) => g.level);
       const info = c.area
-        ? `Zone de guerre : Niv. ${c.area.level} — les monstres attaquent dès l'arrivée (aucun portail)`
-        : `Donjons : Niv. ${Math.min(...levels)} à ${Math.max(...levels)} (${levels.length})`;
+        ? `Zone de guerre : Niv. ${c.area.level} â€” les monstres attaquent dÃ¨s l'arrivÃ©e (aucun portail)`
+        : `Donjons : Niv. ${Math.min(...levels)} Ã  ${Math.max(...levels)} (${levels.length})`;
       return `<div class="shop-row"><div class="shop-info"><b style="color:#c4b5fd">${c.name}</b> <span class="shop-stat">${c.subtitle}</span><br><span class="shop-desc">${c.desc || ''}</span><br><span class="shop-desc">${info}</span></div><div class="shop-buy"><button class="btn small warp-btn" data-city="${c.id}">Voyager</button></div></div>`;
     }).join('');
     this.dialogBodyEl.innerHTML =
-      `<p class="npc-text">Téléportation depuis ${cur.name}. Où voulez-vous aller ?</p>` +
+      `<p class="npc-text">TÃ©lÃ©portation depuis ${cur.name}. OÃ¹ voulez-vous aller ?</p>` +
       `<div class="shop-list">${rows}</div>`;
     this.dialogBodyEl.querySelectorAll('.warp-btn').forEach((btn) => {
       btn.addEventListener('click', () => this.travelTo(btn.dataset.city));
@@ -770,10 +775,10 @@ export class Game {
       const d = (c.npcs || []).find((x) => x.id === id);
       if (d) return d.name;
     }
-    return 'donneur de quête';
+    return 'donneur de quÃªte';
   }
 
-  // Ville où se trouve un PNJ (utile quand la quête renvoie dans une autre ville).
+  // Ville oÃ¹ se trouve un PNJ (utile quand la quÃªte renvoie dans une autre ville).
   npcCity(id) {
     return CITY_DEFS.find((c) => (c.npcs || []).some((n) => n.id === id)) || null;
   }
@@ -795,49 +800,49 @@ export class Game {
     if (!q) {
       const cur = qs.current();
       if (qs.allDone()) {
-        this.dialogBodyEl.innerHTML = '<p class="npc-text">Vous avez terminé toute l\'histoire. La ville est en paix grâce à vous, chasseur.</p>';
+        this.dialogBodyEl.innerHTML = '<p class="npc-text">Vous avez terminÃ© toute l\'histoire. La ville est en paix grÃ¢ce Ã  vous, chasseur.</p>';
       } else if (qs.hasFutureQuests(npc.id)) {
         const nxt = cur ? this.npcName(cur.giver) : '';
         this.dialogBodyEl.innerHTML = `<p class="npc-text">Ce n'est pas encore le moment, chasseur. D'abord, voyez ${nxt} : l'histoire doit avancer avant que je vous confie ma mission.</p>`;
       } else {
-        this.dialogBodyEl.innerHTML = '<p class="npc-text">Je n\'ai rien à vous demander pour le moment. Revenez plus tard.</p>';
+        this.dialogBodyEl.innerHTML = '<p class="npc-text">Je n\'ai rien Ã  vous demander pour le moment. Revenez plus tard.</p>';
       }
       return;
     }
     const minLvl = q.minLevel || 1;
     if (!q.accepted && this.levelSystem.level < minLvl) {
       this.dialogBodyEl.innerHTML =
-        `<p class="npc-text">Tu n'es pas encore prêt pour cette mission.</p>` +
+        `<p class="npc-text">Tu n'es pas encore prÃªt pour cette mission.</p>` +
         `<div class="quest-box"><b>${q.title}</b><br>${q.desc}<br><span style="color:#f87171">Niveau requis : ${minLvl} (ton niveau : ${this.levelSystem.level})</span></div>`;
       return;
     }
     const rewardItem = q.rewardItem ? getItem(q.rewardItem) : null;
-    const reward = `Récompense : ${q.rewardXp} XP, ${q.rewardGold} or` + (rewardItem ? `, ${rewardItem.name}` : '');
+    const reward = `RÃ©compense : ${q.rewardXp} XP, ${q.rewardGold} or` + (rewardItem ? `, ${rewardItem.name}` : '');
     const hints = {
       kills: 'Les monstres se trouvent uniquement dans les donjons. Traversez un portail de la ville.',
-      level: 'Continuez à combattre dans les donjons pour gagner des niveaux.',
-      gate: "Approchez-vous d'un portail de donjon en ville pour le repérer.",
-      boss: "Le boss vous attend tout au fond de la grotte. Le vaincre fait s'effondrer le donjon et une faille plus dure réapparaît.",
-      equip: 'Ouvrez l\'inventaire (I) et équipez des pièces sur le mannequin.',
-      bosslevel: 'Les autres villes, accessibles par le Téléporteur, ont des failles plus dures. Chaque faille gagne un niveau à chaque boss vaincu.',
+      level: 'Continuez Ã  combattre dans les donjons pour gagner des niveaux.',
+      gate: "Approchez-vous d'un portail de donjon en ville pour le repÃ©rer.",
+      boss: "Le boss vous attend tout au fond de la grotte. Le vaincre fait s'effondrer le donjon et une faille plus dure rÃ©apparaÃ®t.",
+      equip: 'Ouvrez l\'inventaire (I) et Ã©quipez des piÃ¨ces sur le mannequin.',
+      bosslevel: 'Les autres villes, accessibles par le TÃ©lÃ©porteur, ont des failles plus dures. Chaque faille gagne un niveau Ã  chaque boss vaincu.',
     };
     if (!q.accepted) {
       this.dialogBodyEl.innerHTML =
         `<p class="npc-text">${q.story || "J'ai une mission pour vous."}</p>` +
         `<div class="quest-box"><b>${q.title}</b><br>${q.desc}<br>${reward}</div>` +
-        '<button id="btn-accept-quest" class="btn primary">Accepter la quête</button>';
+        '<button id="btn-accept-quest" class="btn primary">Accepter la quÃªte</button>';
       const btn = this.dialogBodyEl.querySelector('#btn-accept-quest');
       if (btn) btn.addEventListener('click', () => this.acceptQuest(q.id));
     } else if (q.ready) {
       this.dialogBodyEl.innerHTML =
-        '<p class="npc-text">Mission accomplie ! Vous avez bien mérité votre récompense.</p>' +
-        `<div class="quest-box"><b>${q.title}</b> — terminée<br>${reward}</div>` +
-        `<button id="btn-claim-quest" class="btn primary">Réclamer la récompense</button>`;
+        '<p class="npc-text">Mission accomplie ! Vous avez bien mÃ©ritÃ© votre rÃ©compense.</p>' +
+        `<div class="quest-box"><b>${q.title}</b> â€” terminÃ©e<br>${reward}</div>` +
+        `<button id="btn-claim-quest" class="btn primary">RÃ©clamer la rÃ©compense</button>`;
       const btn = this.dialogBodyEl.querySelector('#btn-claim-quest');
       if (btn) btn.addEventListener('click', () => this.claimQuest(q.id));
     } else {
       this.dialogBodyEl.innerHTML =
-        '<p class="npc-text">Quête en cours :</p>' +
+        '<p class="npc-text">QuÃªte en cours :</p>' +
         `<div class="quest-box"><b>${q.title}</b> (${q.progress}/${q.target})<br>${q.desc}<br>${reward}</div>` +
         `<p class="npc-text">${hints[q.type] || ''}</p>`;
     }
@@ -849,12 +854,12 @@ export class Game {
     if (!q) return;
     const minLvl = q.minLevel || 1;
     if (this.levelSystem.level < minLvl) {
-      this.setMessage(`Niveau ${minLvl} requis pour cette quête`, 2);
+      this.setMessage(`Niveau ${minLvl} requis pour cette quÃªte`, 2);
       return;
     }
     const title = q.title;
     qs.accept(id, { level: this.levelSystem.level, equipped: this.inventory.equippedCount() });
-    this.setMessage(`Quête acceptée : ${title}`, 2.5);
+    this.setMessage(`QuÃªte acceptÃ©e : ${title}`, 2.5);
     this.closeDialog();
     this.updateQuestHUD();
   }
@@ -877,9 +882,9 @@ export class Game {
         itemTxt = `, + ${it.name}` + (it.type !== 'consumable' ? ` (${it.rarityName}, Niv. ${it.lvl})` : ` x${q.rewardItem.count || 1}`);
       }
     }
-    this.setMessage(`Quête : ${q.title} (+${q.rewardXp} XP, +${q.rewardGold} or${itemTxt})`, 3);
+    this.setMessage(`QuÃªte : ${q.title} (+${q.rewardXp} XP, +${q.rewardGold} or${itemTxt})`, 3);
     if (levels && levels.length) {
-      this.setMessage(`NIVEAU ${levels[levels.length - 1]} ! Appuyez sur K pour améliorer vos compétences`, 3);
+      this.setMessage(`NIVEAU ${levels[levels.length - 1]} ! Appuyez sur K pour amÃ©liorer vos compÃ©tences`, 3);
       this.audio.play('levelup');
     }
     if (this.inventoryEl && !this.inventoryEl.classList.contains('hidden')) this.renderInventory();
@@ -893,14 +898,14 @@ export class Game {
       const it = getItem(entry.id);
       if (!it) return '';
       const canBuy = this.inventory.gold >= entry.price;
-      return `<div class="shop-row"><div class="shop-info"><b style="color:${it.rarityColor}">${it.name}</b> <span class="shop-stat">${it.rarityName} · Niv. ${it.lvl} · ${statText(it)}</span><br><span class="shop-desc">${it.desc || ''}</span></div><div class="shop-buy"><span class="shop-price">${entry.price} or</span><button class="btn small buy-btn" data-item="${entry.id}" ${canBuy ? '' : 'disabled'}>Acheter</button></div></div>`;
+      return `<div class="shop-row"><div class="shop-info"><b style="color:${it.rarityColor}">${it.name}</b> <span class="shop-stat">${it.rarityName} Â· Niv. ${it.lvl} Â· ${statText(it)}</span><br><span class="shop-desc">${it.desc || ''}</span></div><div class="shop-buy"><span class="shop-price">${entry.price} or</span><button class="btn small buy-btn" data-item="${entry.id}" ${canBuy ? '' : 'disabled'}>Acheter</button></div></div>`;
     }).join('');
     const sellables = this.inventory.sellableEntries();
     const sellRows = sellables.length
       ? sellables.map(({ slot, entry, item, price }) =>
-        `<div class="shop-row"><div class="shop-info"><b style="color:${item.rarityColor}">${item.name}</b>${entry.count > 1 ? ` x${entry.count}` : ''} <span class="shop-stat">${item.rarityName}${item.type !== 'consumable' ? ` · Niv. ${item.lvl}` : ''} · ${statText(item)}</span></div><div class="shop-buy"><span class="shop-price">${price} or</span><button class="btn small sell-btn" data-slot="${slot}">Vendre</button></div></div>`).join('')
-      : '<p class="npc-text">Aucun objet à vendre dans votre sac. (Retirez votre équipement dans l\'inventaire pour le vendre.)</p>';
-    // Liste amélioration (équipement sac + équipé)
+        `<div class="shop-row"><div class="shop-info"><b style="color:${item.rarityColor}">${item.name}</b>${entry.count > 1 ? ` x${entry.count}` : ''} <span class="shop-stat">${item.rarityName}${item.type !== 'consumable' ? ` Â· Niv. ${item.lvl}` : ''} Â· ${statText(item)}</span></div><div class="shop-buy"><span class="shop-price">${price} or</span><button class="btn small sell-btn" data-slot="${slot}">Vendre</button></div></div>`).join('')
+      : '<p class="npc-text">Aucun objet Ã  vendre dans votre sac. (Retirez votre Ã©quipement dans l\'inventaire pour le vendre.)</p>';
+    // Liste amÃ©lioration (Ã©quipement sac + Ã©quipÃ©)
     const upgradable = [];
     for (const k of EQUIP_SLOTS) {
       const e = this.inventory.equipped[k];
@@ -914,10 +919,10 @@ export class Game {
       const costObj = (u.cost && typeof u.cost === 'object') ? u.cost : (u.cost == null ? null : { gold: u.cost, needsSameItem: false });
       const hasMat = costObj?.needsSameItem ? this.inventory.countSameItem(costObj.materialId, costObj.materialLvl, u.kind === 'bag' ? u.slot : -1) >= 1 : true;
       const can = !!costObj && this.inventory.gold >= costObj.gold && hasMat;
-      const loc = u.kind === 'equip' ? `<span class="shop-stat">(équipé: ${EQUIP_LABELS[u.key]})</span>` : '<span class="shop-stat">(sac)</span>';
-      const priceTxt = !costObj ? 'MAX' : (costObj.gold + ' or' + (costObj.needsSameItem ? ` + même stuff niv.${costObj.materialLvl}` : ''));
-      return `<div class="shop-row"><div class="shop-info"><b style="color:${it.rarityColor}">${it.name}</b> ${loc} <span class="shop-stat">Niv. ${it.lvl} · ${statText(it)}</span></div><div class="shop-buy"><span class="shop-price">${priceTxt}</span><button class="btn small upgrade-btn" data-kind="${u.kind}" data-key="${u.key || ''}" data-slot="${u.slot ?? ''}" ${can ? '' : 'disabled'}>Enchanter (+1)</button></div></div>`;
-    }).join('') : '<p class="npc-text">Aucun équipement à améliorer. Équipez ou achetez du stuff.</p>';
+      const loc = u.kind === 'equip' ? `<span class="shop-stat">(Ã©quipÃ©: ${EQUIP_LABELS[u.key]})</span>` : '<span class="shop-stat">(sac)</span>';
+      const priceTxt = !costObj ? 'MAX' : (costObj.gold + ' or' + (costObj.needsSameItem ? ` + mÃªme stuff niv.${costObj.materialLvl}` : ''));
+      return `<div class="shop-row"><div class="shop-info"><b style="color:${it.rarityColor}">${it.name}</b> ${loc} <span class="shop-stat">Niv. ${it.lvl} Â· ${statText(it)}</span></div><div class="shop-buy"><span class="shop-price">${priceTxt}</span><button class="btn small upgrade-btn" data-kind="${u.kind}" data-key="${u.key || ''}" data-slot="${u.slot ?? ''}" ${can ? '' : 'disabled'}>Enchanter (+1)</button></div></div>`;
+    }).join('') : '<p class="npc-text">Aucun Ã©quipement Ã  amÃ©liorer. Ã‰quipez ou achetez du stuff.</p>';
 
     const tab = (this.shopTab === 'sell' || this.shopTab === 'upgrade') ? this.shopTab : 'buy';
     this.dialogBodyEl.innerHTML =
@@ -930,8 +935,8 @@ export class Game {
       `<div class="shop-list" id="shop-buy-list" style="display:${tab === 'buy' ? 'block' : 'none'}">${buyRows}</div>` +
       `<div class="shop-list" id="shop-sell-list" style="display:${tab === 'sell' ? 'block' : 'none'}">` +
       (sellables.length ? `<div style="display:flex;justify-content:flex-end;margin-bottom:8px;"><button class="btn small sell-all-btn">Tout vendre (${sellables.length})</button></div>` : '') +
-      `${sellRows}<p class="shop-desc" style="margin-top:8px;">Le marchand rachète les objets à 40 % de leur valeur.</p></div>` +
-      `<div class="shop-list" id="shop-upgrade-list" style="display:${tab === 'upgrade' ? 'block' : 'none'}">${upgradeRows}<p class="shop-desc" style="margin-top:8px;">Enchante ton équipement (+N) contre de l'or (style Rappelz).</p></div>`;
+      `${sellRows}<p class="shop-desc" style="margin-top:8px;">Le marchand rachÃ¨te les objets Ã  40 % de leur valeur.</p></div>` +
+      `<div class="shop-list" id="shop-upgrade-list" style="display:${tab === 'upgrade' ? 'block' : 'none'}">${upgradeRows}<p class="shop-desc" style="margin-top:8px;">Enchante ton Ã©quipement (+N) contre de l'or (style Rappelz).</p></div>`;
     this.dialogBodyEl.querySelectorAll('.buy-btn').forEach((btn) => {
       btn.addEventListener('click', () => this.buyItem(btn.dataset.item));
     });
@@ -948,7 +953,7 @@ export class Game {
           : this.inventory.upgrade(parseInt(btn.dataset.slot, 10));
         if (res.ok) {
           this.levelSystem.extraDef = this.inventory.defBonus();
-          this.setMessage(`${res.name} amélioré au niveau ${res.lvl} (-${res.cost} or)`, 2);
+          this.setMessage(`${res.name} amÃ©liorÃ© au niveau ${res.lvl} (-${res.cost} or)`, 2);
           this.audio.play('dodge');
           this.renderShopDialog();
           this.updateHUD();
@@ -986,7 +991,7 @@ export class Game {
 
   sellAll() {
     const res = this.inventory.sellAll();
-    if (!res || res.count === 0) { this.setMessage('Rien à vendre', 1.5); return; }
+    if (!res || res.count === 0) { this.setMessage('Rien Ã  vendre', 1.5); return; }
     this.setMessage(`Vente totale : ${res.count} objet(s) (+${res.total} or)`, 2.5);
     if (this.inventoryEl && !this.inventoryEl.classList.contains('hidden')) this.renderInventory();
     this.renderDialog();
@@ -1005,8 +1010,8 @@ export class Game {
     this.collapseTimer = 0;
     this.dungeonReturn = null;
     this.dungeonName = '';
-    // Toujours repartir d'un état propre : fromSave() ne remplace que les champs
-    // présents dans la sauvegarde et ne doit pas laisser fuir la partie précédente.
+    // Toujours repartir d'un Ã©tat propre : fromSave() ne remplace que les champs
+    // prÃ©sents dans la sauvegarde et ne doit pas laisser fuir la partie prÃ©cÃ©dente.
     this.inventory = new Inventory();
     this.questSystem.reset();
     this.combatSystem.setInventory(this.inventory);
@@ -1028,7 +1033,7 @@ export class Game {
                 else this.citySaveStates[cid] = state || {};
               }
             } else if (Array.isArray(dg.gates)) {
-              // Ancienne sauvegarde : portails d'une seule ville (Séoul).
+              // Ancienne sauvegarde : portails d'une seule ville (SÃ©oul).
               const first = this.cities[CITY_DEFS[0].id];
               if (first) this._applyCityState(first, { gates: dg.gates, respawns: dg.respawns || [] });
             }
@@ -1037,7 +1042,7 @@ export class Game {
         }
       } catch (e) { console.error(e); }
     }
-    // Ville de départ : celle de la sauvegarde, sinon Séoul.
+    // Ville de dÃ©part : celle de la sauvegarde, sinon SÃ©oul.
     const savedCity = loadSave && save && save.player && save.player.city;
     this._switchCity(CITY_DEFS.some((c) => c.id === savedCity) ? savedCity : CITY_DEFS[0].id);
     if (loadSave && save && save.player) {
@@ -1050,8 +1055,8 @@ export class Game {
     } else {
       this.player.spawn();
     }
-    // Sécurité : une ancienne sauvegarde avec 0 PV ne doit jamais faire
-    // démarrer le joueur dans l'état « mort » sans écran de résurrection.
+    // SÃ©curitÃ© : une ancienne sauvegarde avec 0 PV ne doit jamais faire
+    // dÃ©marrer le joueur dans l'Ã©tat Â« mort Â» sans Ã©cran de rÃ©surrection.
     if (this.levelSystem.isDead()) this.levelSystem.points.hp = this.levelSystem.maxHp();
     this.clearEnemies();
     this.clearDropsAndProjectiles();
@@ -1081,7 +1086,7 @@ export class Game {
     this.syncQuests();
     this.updateHUD();
     this.updateQuestHUD();
-    // Objectif de départ lisible pour savoir quoi faire.
+    // Objectif de dÃ©part lisible pour savoir quoi faire.
     const q0 = this.questSystem.current();
     if (q0) {
       this.setMessage(q0.accepted ? `Objectif : ${q0.desc}` : `Objectif : parlez au PNJ avec le marqueur jaune pour accepter : ${q0.title}`, 6);
@@ -1164,7 +1169,7 @@ export class Game {
     if (!this.inDungeon && this.world.updateDayNight) this.world.updateDayNight(this._dayTime);
     if (this.dungeon) this.dungeon.update(dt);
     // Poids de l'inventaire : au-dessus de 75%, le joueur ralentit (comme Rappelz)
-    // Passif Réflexes : bonus de vitesse de déplacement.
+    // Passif RÃ©flexes : bonus de vitesse de dÃ©placement.
     this.player.speed = ((this.inventory.weight() >= this.inventory.maxWeight * 0.75) ? 5 : 7.5)
       * (1 + skillBonus(this.levelSystem.skills, 'haste', 'bonusSpeed'));
     if (this.dialogOpen) {
@@ -1178,7 +1183,7 @@ export class Game {
       this.camera.position.y += (Math.random() - 0.5) * this.shake;
     }
     if (this.lockedTarget) this.updateLockOn();
-    // Auto-incantation des compétences placées sur la barre d'action (clic droit pour activer)
+    // Auto-incantation des compÃ©tences placÃ©es sur la barre d'action (clic droit pour activer)
     this.actionTimer -= dt;
     if (!this.dialogOpen && this.actionTimer <= 0) {
       this.actionTimer = 1.2;
@@ -1206,14 +1211,14 @@ export class Game {
         continue;
       }
       e.update(dt, playerPos);
-      // Anneau au sol pendant la préparation d'une attaque simple (plus lisible).
+      // Anneau au sol pendant la prÃ©paration d'une attaque simple (plus lisible).
       if (e.windup > 0 && e.kind !== 'boss' && e.kind !== 'mage') {
         if (!e._warned) {
           e._warned = true;
           this.spawnTelegraph(e.mesh.position.clone(), Math.max(1.7, e.stats.attackRange || 2), e.windup, 0, false);
         }
       } else if (e.windup <= 0) e._warned = false;
-      // Empêcher de traverser les ennemis (séparation simple)
+      // EmpÃªcher de traverser les ennemis (sÃ©paration simple)
       const minD = 0.9 + (e.scale || 1) * 0.35;
       const dx = e.mesh.position.x - playerPos.x;
       const dz = e.mesh.position.z - playerPos.z;
@@ -1225,11 +1230,11 @@ export class Game {
       }
       if (e.isBoss && e.wakeAnnounced) {
         e.wakeAnnounced = false;
-        this.setMessage("Le boss de la faille s'éveille !", 2.5);
+        this.setMessage("Le boss de la faille s'Ã©veille !", 2.5);
         this.audio.play('portal');
       }
 
-      // Attaque préparée (télégraphe) : frappe si le joueur est encore à portée
+      // Attaque prÃ©parÃ©e (tÃ©lÃ©graphe) : frappe si le joueur est encore Ã  portÃ©e
       if (e.canAttack()) {
         e.markAttacked();
         if (e.kind === 'mage') {
@@ -1241,22 +1246,22 @@ export class Game {
         } else if (e.mesh.position.distanceTo(playerPos) <= e.stats.attackRange + 0.8) {
           this.hurtPlayer(e.stats.atk);
         } else {
-          this.spawnDamageText(e.mesh.position.clone().add(new THREE.Vector3(0, 1.8, 0)), 'Esquivé', 'dodge');
+          this.spawnDamageText(e.mesh.position.clone().add(new THREE.Vector3(0, 1.8, 0)), 'EsquivÃ©', 'dodge');
         }
       }
 
-      // Attaque spéciale du boss : frappe au sol télégraphiée
+      // Attaque spÃ©ciale du boss : frappe au sol tÃ©lÃ©graphiÃ©e
       if (e.canSpecial() && e.kind === 'boss') {
         const d = e.mesh.position.distanceTo(playerPos);
         if (d < 22 && this.state === 'playing') {
           e.markSpecial();
           this.spawnTelegraph(playerPos.clone(), 5.5, 1.15, Math.round(e.stats.atk * 1.25));
-          this.setMessage('Le boss prépare une frappe au sol — esquivrez !', 1.5);
+          this.setMessage('Le boss prÃ©pare une frappe au sol â€” esquivrez !', 1.5);
         }
       }
 
-      // Attaque spéciale du mage : salve de trois projectiles (avant, canSpecial()
-      // était vrai mais n'était jamais consommé pour ce type d'ennemi).
+      // Attaque spÃ©ciale du mage : salve de trois projectiles (avant, canSpecial()
+      // Ã©tait vrai mais n'Ã©tait jamais consommÃ© pour ce type d'ennemi).
       if (e.canSpecial() && e.kind === 'mage' && this.state === 'playing') {
         e.markSpecial();
         const dir0 = new THREE.Vector3().subVectors(playerPos, e.mesh.position);
@@ -1268,10 +1273,10 @@ export class Game {
           const dir = dir0.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), spread);
           this.projectiles.push(this.spawnProjectile(origin.clone(), dir, 19, Math.round(e.stats.atk * 0.9), 'enemy'));
         }
-        this.setMessage('Le mage lance une salve — esquivez !', 1.4);
+        this.setMessage('Le mage lance une salve â€” esquivez !', 1.4);
       }
     }
-    // Ombres alliées : attaquent les ennemis proches puis disparaissent.
+    // Ombres alliÃ©es : attaquent les ennemis proches puis disparaissent.
     for (let i = this.shadows.length - 1; i >= 0; i--) {
       const s = this.shadows[i];
       s.update(dt, this.enemies, this);
@@ -1282,7 +1287,7 @@ export class Game {
     for (const e of this.enemies) {
       if (e.state === 'dead' && e.deathTime > 0.6) {
         if (e.isBoss && this.inDungeon) {
-          // Le donjon s'effondre : le butin du boss est donné directement
+          // Le donjon s'effondre : le butin du boss est donnÃ© directement
           this.onBossDefeated(e);
         } else {
           if (e.loot) this.spawnDrop(e.mesh.position.clone(), e.loot);
@@ -1294,10 +1299,10 @@ export class Game {
     }
     this.enemies = stillAlive;
 
-    // Coup de l'épée : zone en cône devant le joueur, multiplicateur selon le combo (1, 1.1, 1.65)
+    // Coup de l'Ã©pÃ©e : zone en cÃ´ne devant le joueur, multiplicateur selon le combo (1, 1.1, 1.65)
     const info = this.player.getAttackInfo();
     if (info) {
-      // Une seule source de vérité pour les dégâts (inclut l'aura d'ombre).
+      // Une seule source de vÃ©ritÃ© pour les dÃ©gÃ¢ts (inclut l'aura d'ombre).
       const baseAtk = this.combatSystem.playerAttackDamage(this.levelSystem);
       let hitAny = false;
       for (const e of this.enemies) {
@@ -1328,7 +1333,7 @@ export class Game {
         if (this.collapseTimer <= 0) { this.collapseDungeon(); return; }
       } else {
         const dExit = playerPos.distanceTo(this.dungeon.exitPosition);
-        if (dExit < 4.5) targetText = 'Portail de sortie — entrez pour retourner en ville';
+        if (dExit < 4.5) targetText = 'Portail de sortie â€” entrez pour retourner en ville';
         if (dExit < 3.0 && this.transitionCooldown <= 0) {
           this.returnToCity(true);
           return;
@@ -1342,7 +1347,7 @@ export class Game {
     } else {
       this.updateGateRespawns(dt);
       this.updateNpcs(dt);
-      // Zone de guerre (Île de Jeju) : nouvelles vagues de monstres en continu.
+      // Zone de guerre (ÃŽle de Jeju) : nouvelles vagues de monstres en continu.
       if (this.world.city && this.world.city.area) {
         this.cityHordeTimer = (this.cityHordeTimer || 25) - dt;
         if (this.cityHordeTimer <= 0 && this.enemies.filter((e) => e.alive).length < 8) {
@@ -1364,8 +1369,8 @@ export class Game {
           return;
         }
       }
-      if (nearGate) targetText = `Portail Rang ${this.dungeonRank(nearGate.level)} — ${nearGate.name} (Niv. ${nearGate.level}) — E pour entrer`;
-      else if (this.nearNpc) targetText = `[E] Parler à ${this.nearNpc.name}`;
+      if (nearGate) targetText = `Portail Rang ${this.dungeonRank(nearGate.level)} â€” ${nearGate.name} (Niv. ${nearGate.level}) â€” E pour entrer`;
+      else if (this.nearNpc) targetText = `[E] Parler Ã  ${this.nearNpc.name}`;
     }
     const shadowInfo = this.shadows && this.shadows.length ? ` | Ombres: ${this.shadows.length}/3` : '';
     this.hud.target.textContent = targetText + shadowInfo;
@@ -1413,11 +1418,11 @@ export class Game {
     this.state = 'dead';
     this.combatTarget = null;
     const xpLost = this.levelSystem.loseXp ? this.levelSystem.loseXp(0.10) : 0;
-    const msg = 'Vous êtes tombé... Niveau ' + this.levelSystem.level + (xpLost ? ' (-' + xpLost + ' XP)' : '');
+    const msg = 'Vous Ãªtes tombÃ©... Niveau ' + this.levelSystem.level + (xpLost ? ' (-' + xpLost + ' XP)' : '');
     this.setMessage(msg, 999);
     if (document.pointerLockElement) document.exitPointerLock();
     const dm = this.deathOverlay.querySelector('#death-msg');
-    if (dm) dm.textContent = 'Niveau ' + this.levelSystem.level + (xpLost ? '  •  -' + xpLost + ' XP' : '');
+    if (dm) dm.textContent = 'Niveau ' + this.levelSystem.level + (xpLost ? '  â€¢  -' + xpLost + ' XP' : '');
     this.deathOverlay.style.display = 'flex';
     this.saveGame();
   }
@@ -1427,13 +1432,13 @@ export class Game {
     this.levelSystem.points.mp = this.levelSystem.points.maxMp;
     if (this.inDungeon) {
       this.returnToCity(false);
-      this.setMessage('Vous êtes de retour en ville', 2.5);
+      this.setMessage('Vous Ãªtes de retour en ville', 2.5);
     } else if (this.world.city && this.world.city.area) {
-      // Mort sur une zone de guerre : retour à Séoul, la ville sûre.
+      // Mort sur une zone de guerre : retour Ã  SÃ©oul, la ville sÃ»re.
       this.clearEnemies();
       this.clearDropsAndProjectiles();
       const rec = this._switchCity(CITY_DEFS[0].id);
-      this.setMessage(`Vous avez été repoussé à ${rec.def.name}`, 2.5);
+      this.setMessage(`Vous avez Ã©tÃ© repoussÃ© Ã  ${rec.def.name}`, 2.5);
     }
     this.player.spawn();
     if (this.world.city && !this.world.city.area) this.saveGame();
@@ -1472,7 +1477,7 @@ export class Game {
   announceReadyQuests(list) {
     if (!list || !list.length) return;
     for (const q of list) {
-      this.setMessage(`Quête prête : ${q.title} — retournez voir ${this.npcName(q.giver)} pour la récompense`, 3);
+      this.setMessage(`QuÃªte prÃªte : ${q.title} â€” retournez voir ${this.npcName(q.giver)} pour la rÃ©compense`, 3);
     }
     this.audio.play('levelup');
   }
@@ -1488,7 +1493,7 @@ export class Game {
     if (this.state !== 'playing') return;
     const ppos = this.player.position;
     if (this.player.isInvulnerable()) {
-      this.spawnDamageText(new THREE.Vector3(ppos.x, ppos.y + 1.9, ppos.z), 'Esquivé', 'dodge');
+      this.spawnDamageText(new THREE.Vector3(ppos.x, ppos.y + 1.9, ppos.z), 'EsquivÃ©', 'dodge');
       return;
     }
     const dmg = this.levelSystem.damage(amount);
@@ -1500,14 +1505,14 @@ export class Game {
     if (this.levelSystem.isDead()) this.handleDeath();
   }
 
-  // Inflige des dégâts à un ennemi (coup critique possible), affiche les dégâts, applique recul/stagger.
+  // Inflige des dÃ©gÃ¢ts Ã  un ennemi (coup critique possible), affiche les dÃ©gÃ¢ts, applique recul/stagger.
   damageEnemy(e, baseDmg, opts = {}) {
     if (!e || !e.alive) return;
     let dmg = baseDmg;
     let crit = false;
     if (opts.canCrit !== false && Math.random() < this.critChance()) {
       const critPower = this.equippedStat('critPower');
-      dmg *= 1.5 + (critPower * 0.01); // Force Crit augmente les dégâts critiques
+      dmg *= 1.5 + (critPower * 0.01); // Force Crit augmente les dÃ©gÃ¢ts critiques
       crit = true;
     }
     dmg = Math.max(1, Math.round(dmg));
@@ -1530,7 +1535,7 @@ export class Game {
     if (!e.alive) this.onEnemyKilled(e);
   }
 
-  // Mort d'un ennemi : XP et progression des quêtes (les récompenses se réclament auprès du donneur)
+  // Mort d'un ennemi : XP et progression des quÃªtes (les rÃ©compenses se rÃ©clament auprÃ¨s du donneur)
   onEnemyKilled(e) {
     if (!e || e._rewardsGiven) return;
     e._rewardsGiven = true;
@@ -1542,7 +1547,7 @@ export class Game {
     this.syncQuests();
     if (levels.length) {
       const newSlots = this.inventory.expandForLevel(this.levelSystem.level);
-      const msg = `NIVEAU ${levels[levels.length - 1]} ! Appuyez sur K pour améliorer vos compétences` + (newSlots ? ' · Inventaire agrandi !' : '');
+      const msg = `NIVEAU ${levels[levels.length - 1]} ! Appuyez sur K pour amÃ©liorer vos compÃ©tences` + (newSlots ? ' Â· Inventaire agrandi !' : '');
       this.setMessage(msg, 2.8);
       this.audio.play('levelup');
       this.saveGame();
@@ -1553,7 +1558,7 @@ export class Game {
 
 
 
-  // Zone d'attaque télégraphiée (frappe au sol du boss) : prévient avant de frapper
+  // Zone d'attaque tÃ©lÃ©graphiÃ©e (frappe au sol du boss) : prÃ©vient avant de frapper
 
 
 
@@ -1566,15 +1571,15 @@ export class Game {
     const sk = SKILLS[id];
     if (!sk) return;
     const lvl = (this.levelSystem.skills[id] || 0);
-    if (lvl <= 0) { this.setMessage("Compétence non apprise — appuyez sur K pour l'apprendre", 2); return; }
+    if (lvl <= 0) { this.setMessage("CompÃ©tence non apprise â€” appuyez sur K pour l'apprendre", 2); return; }
     if (sk.prereq) {
       for (const [pid, plvl] of Object.entries(sk.prereq)) {
-        if ((this.levelSystem.skills[pid] || 0) < plvl) { this.setMessage('Prérequis non rempli', 1.2); return; }
+        if ((this.levelSystem.skills[pid] || 0) < plvl) { this.setMessage('PrÃ©requis non rempli', 1.2); return; }
       }
     }
     if (!this.levelSystem.spendMp(sk.mpCost)) { this.setMessage('Pas assez de PM', 1.2); return; }
     const playerPos = this.player.position;
-    // Les compétences doivent bénéficier du même bonus d'arme et d'aura d'ombre.
+    // Les compÃ©tences doivent bÃ©nÃ©ficier du mÃªme bonus d'arme et d'aura d'ombre.
     const baseAtk = this.combatSystem.playerAttackDamage(this.levelSystem);
     const power = 1 + (this.levelSystem.level - 1) * 0.03;
     if (id === 'dash') {
@@ -1609,7 +1614,7 @@ export class Game {
       }
       if (isUlt) {
         this.levelSystem.heal(sk.heal * lvl * power);
-        this.setMessage(`Tempête d'ombres ! +${sk.heal * lvl} PV`, 1.8);
+        this.setMessage(`TempÃªte d'ombres ! +${sk.heal * lvl} PV`, 1.8);
       }
       this.audio.play('attack');
       this.shake = isUlt ? 0.2 : 0.1;
@@ -1683,7 +1688,7 @@ export class Game {
       if (t && t.alive && this.combatTargetTimer > 0) {
         bar.classList.remove('hidden');
         const rank = this.dungeonRank ? this.dungeonRank(t.dungeonLevel) : '';
-        this.enemyName.textContent = `${t.name}${t.isBoss ? ' — BOSS' : ''} · Rang ${rank} (Niv. ${t.dungeonLevel}) · ${Math.ceil(t.stats.hp)} / ${t.stats.maxHp} PV`;
+        this.enemyName.textContent = `${t.name}${t.isBoss ? ' â€” BOSS' : ''} Â· Rang ${rank} (Niv. ${t.dungeonLevel}) Â· ${Math.ceil(t.stats.hp)} / ${t.stats.maxHp} PV`;
         this.enemyHpFill.style.width = Math.max(0, Math.min(100, (t.stats.hp / t.stats.maxHp) * 100)) + '%';
       } else {
         bar.classList.add('hidden');
@@ -1705,5 +1710,5 @@ export class Game {
   }
 }
 
-// Méthodes réparties dans des modules plus petits (UI, paramètres, effets de combat).
+// MÃ©thodes rÃ©parties dans des modules plus petits (UI, paramÃ¨tres, effets de combat).
 Object.assign(Game.prototype, inventoryUi, skillsUi, mapUi, settingsUi, combatFx);
