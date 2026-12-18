@@ -139,6 +139,14 @@ export default {
         c.fillRect(x - 2, z - 2, 4, 4);
       }
     }
+    // portail de sortie donjon
+    if (this.inDungeon && this.dungeonExitPortal) {
+      const p = this.dungeonExitPortal.pos;
+      const x = p.x * scale + cx;
+      const z = (p.z - zOff) * scale + cz;
+      c.strokeStyle = '#60a5fa'; c.lineWidth = 2;
+      c.beginPath(); c.arc(x, z, 5, 0, Math.PI*2); c.stroke();
+    }
     // objectif de quête
     const q = this.questSystem.current();
     let obj = null;

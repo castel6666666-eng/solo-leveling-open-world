@@ -134,13 +134,27 @@ export default {
         visual.title = it.name + ' · ' + it.rarityName + ' · Niv. ' + it.lvl;
         slot.innerHTML = '';
         slot.appendChild(visual);
-        slot.innerHTML += `<span class="slot-item" draggable="true" style="color:${it.rarityColor};font-size:11px;">${it.name}</span>` + (it.type !== 'consumable' && it.lvl > 1 ? `<span class="slot-lvl" style="margin-left:4px;">N${it.lvl}</span>` : '') + (count > 1 ? `<span class="slot-count" style="margin-left:4px;">x${count}</span>` : '');
-        const itemEl = slot.querySelector('.slot-item');
-        itemEl.addEventListener('dragstart', (e) => {
-          e.dataTransfer.setData('text/plain', 'bag:' + idx);
-          e.dataTransfer.setData('application/x-item', id);
-          e.dataTransfer.effectAllowed = 'move';
-        });
+        slot.appendChild(visual);
+        const itemEl = document.createElement("span");
+        itemEl.className = "slot-item";
+        itemEl.draggable = true;
+        itemEl.style.cssText = `color:${it.rarityColor};font-size:11px`;
+        itemEl.textContent = it.name;
+        slot.appendChild(itemEl);
+        if (it.type !== "consumable" && it.lvl > 1) {
+          const lvlEl = document.createElement("span");
+          lvlEl.className = "slot-lvl";
+          lvlEl.style.marginLeft = "4px";
+          lvlEl.textContent = "N" + it.lvl;
+          slot.appendChild(lvlEl);
+        }
+        if (count > 1) {
+          const countEl = document.createElement("span");
+          countEl.className = "slot-count";
+          countEl.style.marginLeft = "4px";
+          countEl.textContent = "x" + count;
+          slot.appendChild(countEl);
+        }
         slot.addEventListener('dblclick', () => {
           if (isEquipment(it)) {
             if (inv.equip(idx)) {
