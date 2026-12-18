@@ -637,7 +637,7 @@ export class Game {
     // Bonus d'XP pour la fin du donjon (croÃ®t avec le niveau du donjon).
     const bonusXp = 40 * this.dungeonLevel;
     const levels = this.levelSystem.gainXp(bonusXp);
-    this.setMessage(`Boss vaincu ! +${gold + 20 * this.dungeonLevel} or, +${bonusXp} XP${lootTxt}${shadowTxt}${levels.length ? ' Â· NIVEAU ' + levels[levels.length - 1] + ' !' : ''} â€” le donjon s'effondre...`, 4.2);
+    this.setMessage(`Boss vaincu ! +${gold + 20 * this.dungeonLevel} or, +${bonusXp} XP${lootTxt}${shadowTxt}${levels.length ? ' Â· NIVEAU ' + levels[levels.length - 1] + ' !' : ''}  - ouvre le coffre puis prends le portail de sortie.`, 4.2);
     // Portail de sortie (apparaît après boss)
     this.spawnDungeonExitPortal();
     this.collapseTimer = 9999; // ne s'effondre pas tout seul; utiliser le portail de sortie
@@ -1211,6 +1211,7 @@ export class Game {
     this.dungeon.scene.add(group);
     this.dungeonExitPortal = { mesh: group, pos: pos.clone(), radius: 2.4 };
     this.setMessage('Boss vaincu ! Portail de sortie ouvert (cercle bleu).', 4);
+    if (this.audio) this.audio.play('portal');
   }
 
   updateDungeonExitPortal(playerPos) {
@@ -1461,7 +1462,15 @@ export class Game {
       else if (this.nearNpc) targetText = `[E] Parler Ã  ${this.nearNpc.name}`;
     }
     const shadowInfo = this.shadows && this.shadows.length ? ` | Ombres: ${this.shadows.length}/3` : '';
-    this.hud.target.textContent = targetText + shadowInfo;
+    let obj = '';
+    if (this.inDungeon) {
+      const boss = this.enemies.find(e=>e.isBoss && !e.dead);
+      if (boss && boss.locked) obj = `[Objectif: ${this.dungeonKillCount||0}/${this.dungeonKillGoal||0} mobs]`;
+      else if (boss) obj = `[Boss: ${boss.name || 'Boss'}]`;
+      else if (this.dungeonExitPortal) obj = '[Portail de sortie ouvert]';
+      if (this.dungeonName) obj = `[${this.dungeonRank?this.dungeonRank(this.dungeonLevel):'Donjon'} ${this.dungeonName}] ` + obj;
+    }
+    this.hud.target.textContent = (obj ? obj + (targetText ? ' · ' + targetText : '') : targetText) + shadowInfo;
 
     if (this.state !== 'playing') {
       this.updateSparks(dt);
@@ -1631,7 +1640,7 @@ export class Game {
       this.dungeonKillCount = (this.dungeonKillCount || 0) + 1;
       if (this.dungeonKillGoal && this.dungeonKillCount >= this.dungeonKillGoal) {
         const boss = this.enemies.find(x => x.isBoss && x.locked);
-        if (boss) { boss.locked = false; this.setMessage("Le boss s'éveille !", 2.5); }
+        if (boss) { boss.locked = false; this.setMessage("Le boss s'éveille ! " + (boss.name||''), 2.8); if(this.audio) this.audio.play('boss'); }
       } else if (this.dungeonKillGoal && (this.dungeonKillCount % 2 === 0)) {
         this.setMessage(`Objectif donjon: ${this.dungeonKillCount}/${this.dungeonKillGoal} monstres`, 1.2);
       }

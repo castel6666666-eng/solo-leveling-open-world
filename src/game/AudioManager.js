@@ -112,6 +112,17 @@ export class AudioManager {
       case 'error':
         this.tone({ freq: 160, dur: 0.1, type: 'square', vol: 0.1, sweep: -40 });
         break;
+      case 'boss':
+      case 'roar':
+        this.noise({ dur: 0.35, vol: 0.18, hp: 80, lp: 900 });
+        this.tone({ freq: 90, dur: 0.35, type: 'sawtooth', vol: 0.18, sweep: -30 });
+        this.tone({ freq: 55, dur: 0.45, type: 'sine', vol: 0.16, sweep: 10, when: 0.05 });
+        break;
+      case 'chest':
+        this.tone({ freq: 440, dur: 0.08, type: 'triangle', vol: 0.14 });
+        this.tone({ freq: 660, dur: 0.12, type: 'sine', vol: 0.12, when: 0.06 });
+        this.noise({ dur: 0.05, vol: 0.05, hp: 1200, lp: 5000, when: 0.02 });
+        break;
       default:
         this.tone({ freq: 300, dur: 0.06, type: 'sine', vol: 0.08 });
         break;

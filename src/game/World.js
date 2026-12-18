@@ -1185,6 +1185,26 @@ export class World {
     plight.position.set(0, 4.6, 0);
     group.add(plight);
 
+    // gate label
+    const labelText = (def.name || ('Donjon ' + level)) + ' (Nv.' + level + ')';
+    const canvas = document.createElement('canvas');
+    canvas.width = 512; canvas.height = 96;
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0,0,512,96);
+    ctx.fillStyle = 'rgba(0,0,0,0.45)';
+    ctx.fillRect(10,10,492,76);
+    ctx.strokeStyle = '#' + new THREE.Color(accent).getHexString();
+    ctx.lineWidth = 4; ctx.strokeRect(10,10,492,76);
+    ctx.fillStyle = '#f3f4f6';
+    ctx.font = 'bold 28px Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText(labelText, 256, 58);
+    const tex = new THREE.CanvasTexture(canvas);
+    const label = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite:false }));
+    label.scale.set(8, 1.5, 1);
+    label.position.set(0, 11.2, 0);
+    group.add(label);
+
     group.position.set(def.x, this.heightAt(def.x, def.z), def.z);
     this.scene.add(group);
     const gate = {
@@ -1298,15 +1318,29 @@ export class World {
     const propDefs = [
       { url: '/models/city-kit/mobiliario/banco_praca.glb', x: -12, z: 10, ry: 0, s: 2.2 },
       { url: '/models/city-kit/mobiliario/banco_praca.glb', x: 12, z: 10, ry: Math.PI, s: 2.2 },
-      { url: '/models/city-kit/mobiliario/poste_luz.glb', x: -18, z: -18, ry: 0, s: 2.4 },
-      { url: '/models/city-kit/mobiliario/poste_luz.glb', x: 18, z: -18, ry: 0, s: 2.4 },
-      { url: '/models/city-kit/mobiliario/semaforo.glb', x: 8, z: 32, ry: 0, s: 2.2 },
+      { url: '/models/city-kit/mobiliario/banco_praca.glb', x: -72, z: 72, ry: 0.3, s: 2.1 },
+      { url: '/models/city-kit/mobiliario/poste_solar.glb', x: -18, z: -18, ry: 0, s: 2.4 },
+      { url: '/models/city-kit/mobiliario/poste_solar.glb', x: 18, z: -18, ry: 0, s: 2.4 },
+      { url: '/models/city-kit/mobiliario/poste_solar.glb', x: -78, z: 18, ry: 0, s: 2.4 },
+      { url: '/models/city-kit/mobiliario/poste_solar.glb', x: 78, z: 18, ry: 0, s: 2.4 },
+      { url: '/models/city-kit/mobiliario/semaforo_pedestre.glb', x: 8, z: 32, ry: 0, s: 2.2 },
       { url: '/models/city-kit/mobiliario/semaforo.glb', x: -32, z: 8, ry: Math.PI/2, s: 2.2 },
-      { url: '/models/city-kit/vegetacao/ipe_amarelo.glb', x: -25, z: -60, ry: 0, s: 2.8 },
+      { url: '/models/city-kit/mobiliario/ponto_onibus.glb', x: 45, z: -12, ry: Math.PI/2, s: 2.2 },
+      { url: '/models/city-kit/mobiliario/ponto_onibus.glb', x: -135, z: 12, ry: -Math.PI/2, s: 2.2 },
+      { url: '/models/city-kit/mobiliario/lixeira.glb', x: -10, z: 28, ry: 0, s: 2.0 },
+      { url: '/models/city-kit/mobiliario/lixeira.glb', x: 70, z: -28, ry: 0, s: 2.0 },
+      { url: '/models/city-kit/mobiliario/vaso_planta.glb', x: -38, z: -38, ry: 0, s: 2.0 },
+      { url: '/models/city-kit/mobiliario/vaso_planta.glb', x: 38, z: 38, ry: 0, s: 2.0 },
+      { url: '/models/city-kit/vegetacao/araucaria.glb', x: -25, z: -60, ry: 0, s: 2.8 },
       { url: '/models/city-kit/vegetacao/ipe_amarelo.glb', x: 25, z: -60, ry: 0.5, s: 2.8 },
-      { url: '/models/city-kit/vegetacao/ipe_amarelo.glb', x: -105, z: 80, ry: 0.2, s: 2.8 },
-      { url: '/models/city-kit/vegetacao/ipe_amarelo.glb', x: 105, z: -80, ry: 1.2, s: 2.8 },
+      { url: '/models/city-kit/vegetacao/buriti.glb', x: -105, z: 80, ry: 0.2, s: 2.8 },
+      { url: '/models/city-kit/vegetacao/araucaria.glb', x: 105, z: -80, ry: 1.2, s: 2.8 },
       { url: '/models/city-kit/vegetacao/ipe_amarelo.glb', x: 140, z: 140, ry: 0.8, s: 2.8 },
+      { url: '/models/city-kit/vegetacao/buriti.glb', x: -140, z: -120, ry: 0.4, s: 2.8 },
+      { url: '/models/city-kit/vegetacao/pedras.glb', x: 60, z: 60, ry: 0.4, s: 2.2 },
+      { url: '/models/city-kit/vegetacao/pedras.glb', x: -60, z: -120, ry: 1.1, s: 2.2 },
+      { url: '/models/city-kit/veiculos/bicicleta.glb', x: -15, z: 45, ry: 0.4, s: 2.4 },
+      { url: '/models/city-kit/veiculos/bicicleta.glb', x: 85, z: -45, ry: 1.8, s: 2.4 },
       { url: '/models/city-kit/veiculos/carro.glb', x: -75, z: -20, ry: Math.PI/2, s: 2.8 },
       { url: '/models/city-kit/veiculos/carro_eletrico.glb', x: 75, z: -20, ry: -Math.PI/2, s: 2.8 },
     ];
