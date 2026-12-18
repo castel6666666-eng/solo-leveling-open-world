@@ -429,7 +429,7 @@ export class Game {
     if (!def) return;
     if (cityId === this.cityId) { this.closeDialog(); return; }
     this.closeDialog();
-    this.clearShadows();
+    this.clearEnemies();
     this.clearDropsAndProjectiles();
     this._switchCity(cityId);
     this.player.spawn();
@@ -437,7 +437,14 @@ export class Game {
     this.player.velocity.set(0, 0, 0);
     this.player.mesh.rotation.y = 0;
     this.transitionCooldown = 1.5;
-    this.setMessage(`Bienvenue à ${def.name} — ${def.subtitle}`, 3);
+    this.cityHordeTimer = 25;
+    if (def.area) {
+      // Île de Jeju : les monstres attaquent directement, sans portail.
+      this.spawnCityHorde(true);
+      this.setMessage(`${def.name} — ${def.subtitle} : les monstres attaquent !`, 3.5);
+    } else {
+      this.setMessage(`Bienvenue à ${def.name} — ${def.subtitle}`, 3);
+    }
     this.audio.play('portal');
     this.updateHUD();
     this.updateQuestHUD();
@@ -478,7 +485,7 @@ export class Game {
     for (const d of this.drops) if (d.mesh && d.mesh.parent) d.mesh.parent.remove(d.mesh);
     for (const p of this.projectiles) if (p.mesh && p.mesh.parent) p.mesh.parent.remove(p.mesh);
     for (const t of this.telegraphs) if (t.group && t.group.parent) t.group.parent.remove(t.group);
-    for (const t of this.damageTexts) if (t.el && t.el.parent) t.el.parent.remove(t.el);
+    for (const t of this.damageTexts) if (t.el) t.el.remove();
     for (const s of this.sparks) if (s.mesh && s.mesh.parent) s.mesh.parent.remove(s.mesh);
     this.drops = [];
     this.projectiles = [];
@@ -501,6 +508,45 @@ export class Game {
     }
     if (initial) {
       this.enemies.push(new Enemy(this.dungeonScene, this.dungeon, this.dungeon.bossPosition.clone(), 'boss', this.models, lvl));
+    }
+  }
+
+  // Ville-zone de guerre (Île de Jeju) : pas de portail, une horde de monstres
+  // apparaît autour du joueur dès l'arrivée.
+  spawnCityHorde(initial = false) {
+    const def = this.world.city;
+    const area = def && def.area;
+    if (!area || this.inDungeon) return;
+    const level = Math.max(1, Math.floor(area.level || 1));
+    const kinds = ['wolf', 'goblin2', 'mage', 'shadow', 'ghost', 'goblin2', 'wolf', 'mage'];
+    const count = initial ? (area.count || 16) : 5;
+    const p = this.player.position;
+    const blocked = (x, z, r) => {
+      for (const c of (this.world.colliders || [])) {
+        if (x + r > c.minX && x - r < c.maxX && z + r > c.minZ && z - r < c.maxZ) return true;
+      }
+      return false;
+    };
+    const findPoint = (rMin, rMax, r) => {
+      for (let tries = 0; tries < 50; tries++) {
+        const a = Math.random() * Math.PI * 2;
+        const rr = rMin + Math.random() * (rMax - rMin);
+        const x = p.x + Math.cos(a) * rr;
+        const z = p.z + Math.sin(a) * rr;
+        if (Math.abs(x) > 190 || Math.abs(z) > 190) continue;
+        if (blocked(x, z, r)) continue;
+        return new THREE.Vector3(x, this.world.heightAt(x, z), z);
+      }
+      return null;
+    };
+    for (let i = 0; i < count; i++) {
+      const point = findPoint(initial ? 14 : 26, initial ? 34 : 40, 1.4) || new THREE.Vector3(p.x + 12, 0, p.z + 12);
+      this.enemies.push(new Enemy(this.cityScene, this.world, point, kinds[i % kinds.length], this.models, level));
+    }
+    if (initial) {
+      // Le boss de l'île garde la zone.
+      const bp = findPoint(30, 44, 2.4) || new THREE.Vector3(0, 0, 40);
+      this.enemies.push(new Enemy(this.cityScene, this.world, bp, 'boss', this.models, level));
     }
   }
 
@@ -684,10 +730,11 @@ export class Game {
   renderWarpDialog() {
     const cur = this.world.city;
     const rows = CITY_DEFS.filter((c) => c.id !== cur.id).map((c) => {
-      const levels = c.gates.map((g) => g.level);
-      const min = Math.min(...levels);
-      const max = Math.max(...levels);
-      return `<div class="shop-row"><div class="shop-info"><b style="color:#c4b5fd">${c.name}</b> <span class="shop-stat">${c.subtitle}</span><br><span class="shop-desc">${c.desc || ''}</span><br><span class="shop-desc">Donjons : Niv. ${min} à ${max} (${c.gates.length})</span></div><div class="shop-buy"><button class="btn small warp-btn" data-city="${c.id}">Voyager</button></div></div>`;
+      const levels = (c.gates || []).map((g) => g.level);
+      const info = c.area
+        ? `Zone de guerre : Niv. ${c.area.level} — les monstres attaquent dès l'arrivée (aucun portail)`
+        : `Donjons : Niv. ${Math.min(...levels)} à ${Math.max(...levels)} (${levels.length})`;
+      return `<div class="shop-row"><div class="shop-info"><b style="color:#c4b5fd">${c.name}</b> <span class="shop-stat">${c.subtitle}</span><br><span class="shop-desc">${c.desc || ''}</span><br><span class="shop-desc">${info}</span></div><div class="shop-buy"><button class="btn small warp-btn" data-city="${c.id}">Voyager</button></div></div>`;
     }).join('');
     this.dialogBodyEl.innerHTML =
       `<p class="npc-text">Téléportation depuis ${cur.name}. Où voulez-vous aller ?</p>` +
@@ -991,6 +1038,8 @@ export class Game {
     if (this.levelSystem.isDead()) this.levelSystem.points.hp = this.levelSystem.maxHp();
     this.clearEnemies();
     this.clearDropsAndProjectiles();
+    this.cityHordeTimer = 25;
+    if (this.world.city && this.world.city.area) this.spawnCityHorde(true);
     this.transitionCooldown = 1.5;
     this.dialogOpen = false;
     this.activeNpc = null;
@@ -1274,6 +1323,14 @@ export class Game {
     } else {
       this.updateGateRespawns(dt);
       this.updateNpcs(dt);
+      // Zone de guerre (Île de Jeju) : nouvelles vagues de monstres en continu.
+      if (this.world.city && this.world.city.area) {
+        this.cityHordeTimer = (this.cityHordeTimer || 25) - dt;
+        if (this.cityHordeTimer <= 0 && this.enemies.filter((e) => e.alive).length < 8) {
+          this.cityHordeTimer = 25;
+          this.spawnCityHorde(false);
+        }
+      }
       let nearGate = null;
       let nearestDist = Infinity;
       for (const g of this.world.gates) {
@@ -1349,8 +1406,15 @@ export class Game {
     if (this.inDungeon) {
       this.returnToCity(false);
       this.setMessage('Vous êtes de retour en ville', 2.5);
+    } else if (this.world.city && this.world.city.area) {
+      // Mort sur une zone de guerre : retour à Séoul, la ville sûre.
+      this.clearEnemies();
+      this.clearDropsAndProjectiles();
+      const rec = this._switchCity(CITY_DEFS[0].id);
+      this.setMessage(`Vous avez été repoussé à ${rec.def.name}`, 2.5);
     }
     this.player.spawn();
+    if (this.world.city && !this.world.city.area) this.saveGame();
     this.state = 'playing';
     this.deathOverlay.style.display = 'none';
     try { const p = this.canvas.requestPointerLock(); if (p && typeof p.catch === 'function') p.catch(() => {}); } catch (e) {}

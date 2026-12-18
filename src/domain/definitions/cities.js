@@ -32,22 +32,18 @@ export const CITY_DEFS = [
   {
     id: 'jeju',
     name: 'Île de Jeju',
-    subtitle: 'Île tropicale',
-    desc: "Île volcanique aux plages dorées. Ses grottes cachent des failles plus dures.",
+    subtitle: 'Zone de guerre — la plus dure',
+    desc: "Île volcanique infestée de monstres. Aucun portail : les monstres attaquent dès votre arrivée. Niveau 28.",
     seed: 17,
+    // Zone de combat : pas de portail, une horde de monstres apparaît à l'arrivée.
+    area: { level: 28, count: 16 },
     palette: { ground: '#3a372c', road: '#24221c', sidewalk: '#8f8474', plaza: '#5e594a', border: 0x7d7663 },
     sky: {
       skyTopDay: '#1e78c8', skyHorizonDay: '#ffe2b0', skyDusk: '#ff7a3a',
       fogDay: '#e8c9a0', fogNight: '#16202e', hemiSkyDay: '#ffe9c8',
       hemiGroundDay: '#6a5a3a', ambDay: '#b8a888', sunNoon: '#fff0d0',
     },
-    gates: [
-      { id: 'jeju_plage', name: 'Grotte de la Plage', x: 60, z: 0, level: 3 },
-      { id: 'jeju_port', name: 'Repaire des Contrebandiers', x: 0, z: 60, level: 5 },
-      { id: 'jeju_volcan', name: 'Cratère du Volcan', x: -60, z: 0, level: 8 },
-      { id: 'jeju_jungle', name: 'Jungle Nocturne', x: 0, z: -60, level: 10 },
-      { id: 'jeju_abysse', name: "Fosse d'Émeraude", x: 120, z: 90, level: 13 },
-    ],
+    gates: [],
     npcs: [
       { id: 'merchant_jeju', kind: 'merchant', name: 'Marchande de Jeju', x: 7, z: 4, yaw: Math.PI + 0.6, tint: 0x9dffb0 },
       { id: 'warp_jeju', kind: 'warp', name: 'Téléporteur de Jeju', x: -7, z: 4, yaw: 1.2, tint: 0x8a7dff },

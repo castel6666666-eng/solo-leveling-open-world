@@ -127,7 +127,7 @@ export default {
     if (!this.dmgLayer) return;
     if (this.damageTexts.length > 40) {
       const old = this.damageTexts.shift();
-      if (old && old.el && old.el.parent) old.el.parent.remove(old.el);
+      if (old && old.el) old.el.remove();
     }
     const el = document.createElement('div');
     el.className = 'dmg-text dmg-' + kind;
@@ -145,7 +145,7 @@ export default {
       t.life -= dt;
       t.worldPos.y += dt * 1.5;
       if (t.life <= 0) {
-        if (t.el.parent) t.el.parent.remove(t.el);
+        if (t.el) t.el.remove();
         this.damageTexts.splice(i, 1);
         continue;
       }
