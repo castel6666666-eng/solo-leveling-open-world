@@ -1173,6 +1173,34 @@ export class Game {
     });
   }
 
+  spawnDungeonExitPortal() {
+    if (!this.inDungeon || !this.dungeon) return;
+    if (this.dungeonExitPortal) return;
+    const pos = (this.player && this.player.position) ? this.player.position.clone() : new THREE.Vector3(0,0,(this.dungeon.exitZ || 0) - 2);
+    pos.y = 0;
+    const group = new THREE.Group();
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.6,0.12,10,32), new THREE.MeshBasicMaterial({color:0x7dd3fc}));
+    ring.rotation.x = Math.PI/2; ring.position.y = 1.2; group.add(ring);
+    const portal = new THREE.Mesh(new THREE.CircleGeometry(1.5,32), new THREE.MeshBasicMaterial({color:0x60a5fa, transparent:true, opacity:0.45, side:THREE.DoubleSide}));
+    portal.position.y = 1.2; group.add(portal);
+    const light = new THREE.PointLight(0x60a5fa, 3, 20); light.position.y = 1.5; group.add(light);
+    group.position.copy(pos);
+    this.dungeon.scene.add(group);
+    this.dungeonExitPortal = { mesh: group, pos: pos.clone(), radius: 2.2 };
+    this.setMessage('Portail de sortie ouvert. Approche-toi pour quitter le donjon.', 3.5);
+  }
+
+  updateDungeonExitPortal(playerPos) {
+    if (!this.inDungeon || !this.dungeonExitPortal) return;
+    const p = this.dungeonExitPortal;
+    if (p.mesh) p.mesh.rotation.y += 0.02;
+    if (playerPos.distanceTo(p.pos) < p.radius) {
+      if (p.mesh && p.mesh.parent) p.mesh.parent.remove(p.mesh);
+      this.dungeonExitPortal = null;
+      this.collapseDungeon();
+    }
+  }
+
   updateDungeonChests(playerPos) {
     if (!this.inDungeon || !this.dungeon || !Array.isArray(this.dungeon.chests)) return;
     for (const c of this.dungeon.chests) {
