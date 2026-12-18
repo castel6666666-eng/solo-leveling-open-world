@@ -270,8 +270,8 @@ html, body {
   text-shadow: 0 0 4px #000, 0 2px 2px #000; white-space: nowrap; will-change: transform, opacity;
 }
 .dmg-text.dmg-hit { color: #ffffff; }
-.dmg-text.dmg-crit { color: #fbbf24; font-size: 26px; }
-.dmg-text.dmg-hurt { color: #f87171; }
+.dmg-text.dmg-crit { color: #fde68a; font-size: 30px; text-shadow: 0 0 10px #f59e0b, 2px 2px 0 #000; }
+.dmg-text.dmg-hurt { color: #f87171; text-shadow: 0 0 8px #dc2626, 2px 2px 0 #000; }
 .dmg-text.dmg-heal { color: #4ade80; }
 .dmg-text.dmg-dodge { color: #7dd3fc; font-size: 15px; font-style: italic; }
 #hurt-vignette {
