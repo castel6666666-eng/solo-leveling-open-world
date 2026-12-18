@@ -125,6 +125,16 @@ export default {
       const s = e.isBoss ? 5 : 2;
       c.fillRect(x - s / 2, z - s / 2, s, s);
     }
+    // coffres donjon
+    if (this.inDungeon && this.dungeon && Array.isArray(this.dungeon.chests)) {
+      c.fillStyle = '#fbbf24';
+      for (const ch of this.dungeon.chests) {
+        if (ch.opened) continue;
+        const x = ch.pos.x * scale + cx;
+        const z = (ch.pos.z - zOff) * scale + cz;
+        c.fillRect(x - 2, z - 2, 4, 4);
+      }
+    }
     // objectif de quête
     const q = this.questSystem.current();
     let obj = null;
