@@ -96,10 +96,28 @@ export default {
   },
 
   spawnProjectile(pos, dir, speed, damage, owner) {
-    const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.25, 8, 8), new THREE.MeshBasicMaterial({ color: owner === 'enemy' ? 0xff4444 : 0xc084fc }));
-    mesh.position.copy(pos);
-    this.scene.add(mesh);
-    return { mesh, velocity: dir.clone().multiplyScalar(speed), damage, owner, hit: false, life: 4 };
+    const group = new THREE.Group();
+    const isEnemy = owner === 'enemy';
+    const coreColor = isEnemy ? 0xff5a7a : 0xc084fc;
+    const glowColor = isEnemy ? 0xff2244 : 0xa855f7;
+    const core = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 10), new THREE.MeshBasicMaterial({ color: coreColor }));
+    group.add(core);
+    const glow = new THREE.Mesh(new THREE.SphereGeometry(0.55, 10, 10), new THREE.MeshBasicMaterial({ color: glowColor, transparent: true, opacity: 0.28 }));
+    group.add(glow);
+    const tailGeo = new THREE.CylinderGeometry(0.05, 0.22, 1.4, 8, 1, true);
+    const tail = new THREE.Mesh(tailGeo, new THREE.MeshBasicMaterial({ color: glowColor, transparent: true, opacity: 0.35, side: THREE.DoubleSide }));
+    tail.rotation.x = Math.PI / 2;
+    tail.position.z = -0.7;
+    group.add(tail);
+    const light = new THREE.PointLight(glowColor, isEnemy ? 2.2 : 1.5, 8);
+    group.add(light);
+    group.position.copy(pos);
+    // orienter la traînée dans la direction
+    const d = dir.clone().normalize();
+    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,0,1), d.lengthSq() > 0 ? d : new THREE.Vector3(0,0,1));
+    group.quaternion.copy(q);
+    this.scene.add(group);
+    return { mesh: group, velocity: dir.clone().multiplyScalar(speed), damage, owner, hit: false, life: 4, _isGroup:true };
   },
 
   updateProjectiles(dt, playerPos) {
@@ -107,14 +125,20 @@ export default {
       const p = this.projectiles[i];
       p.life -= dt;
       p.mesh.position.addScaledVector(p.velocity, dt);
+      // légère pulsation
+      if (p._isGroup && p.mesh.children && p.mesh.children[1]) {
+        const s = 1 + Math.sin((4 - p.life) * 18) * 0.12;
+        p.mesh.children[1].scale.setScalar(s);
+      }
       if (p.life <= 0) {
         this.scene.remove(p.mesh);
         this.projectiles.splice(i, 1);
         continue;
       }
       if (p.owner === 'enemy') {
-        if (playerPos.distanceTo(p.mesh.position) < 1.1 && !p.hit) {
+        if (playerPos.distanceTo(p.mesh.position) < 1.2 && !p.hit) {
           p.hit = true;
+          this.spawnSparks(p.mesh.position.clone(), 0xff6688);
           this.scene.remove(p.mesh);
           this.projectiles.splice(i, 1);
           this.hurtPlayer(p.damage, 'Projectile');
