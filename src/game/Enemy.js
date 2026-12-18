@@ -79,8 +79,9 @@ export class Enemy {
       this.loot = rollLoot('boss', level + 1);
     } else {
       const r = Math.random();
-      if (r < 0.5) this.loot = rollLoot(kind, level);
-      else if (r < 0.72) this.loot = { id: Math.random() < 0.7 ? 'potion_hp' : 'potion_mp', count: 1 };
+      // Moins de loot (plus rare)
+      if (r < 0.18) this.loot = rollLoot(kind, level);
+      else if (r < 0.28) this.loot = { id: Math.random() < 0.7 ? 'potion_hp' : 'potion_mp', count: 1 };
     }
 
     this.mesh = this.buildMesh(kind);

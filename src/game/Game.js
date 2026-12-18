@@ -629,7 +629,7 @@ export class Game {
     // Coffre de donjon (bonus)
     const bonusGold = 20 * this.dungeonLevel;
     this.inventory.gold += bonusGold;
-    const chestLoot = rollLoot('boss', Math.max(1, this.dungeonLevel - 1));
+    const chestLoot = (Math.random() < 0.35) ? rollLoot('boss', Math.max(1, this.dungeonLevel - 1)) : null;
     if (chestLoot) this.inventory.addEntry(chestLoot);
     // Bonus d'XP pour la fin du donjon (croÃ®t avec le niveau du donjon).
     const bonusXp = 40 * this.dungeonLevel;
@@ -1210,8 +1210,8 @@ export class Game {
         if (c.mesh) { c.mesh.visible = false; }
         const gold = 15 + this.dungeonLevel * 10;
         this.inventory.gold += gold;
-        if (Math.random() < 0.5) this.inventory.add('potion_hp', 1);
-        const loot = rollLoot('mage', this.dungeonLevel);
+        if (Math.random() < 0.25) this.inventory.add('potion_hp', 1);
+        const loot = (Math.random() < 0.35) ? rollLoot('mage', this.dungeonLevel) : null;
         let msg = `Coffre : +${gold} or`;
         if (loot && this.inventory.addEntry(loot)) { const it = getItem(loot); if (it) msg += ` + ${it.name}`; }
         this.setMessage(msg, 2.2);
