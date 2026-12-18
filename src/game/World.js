@@ -1287,15 +1287,11 @@ export class World {
       { url: '/models/city-real/glass-office-building.glb', x: 165, z: -45, ry: 0, s: 14.0 },
     ];
     const carDefs = [
-      { url: '/models/kenney-cars/sedan.glb', x: -20, z: 45, ry: 0, s: 2.1 },
-      { url: '/models/kenney-cars/suv.glb', x: 75, z: -20, ry: -Math.PI/2, s: 2.1 },
-      { url: '/models/kenney-cars/hatchback-sports.glb', x: -75, z: -20, ry: Math.PI/2, s: 2.1 },
-      { url: '/models/kenney-cars/taxi.glb', x: 20, z: -45, ry: Math.PI, s: 2.1 },
-      { url: '/models/kenney-cars/van.glb', x: 90, z: 45, ry: Math.PI/2, s: 2.1 },
-      { url: '/models/kenney-cars/ambulance.glb', x: -150, z: -20, ry: Math.PI/2, s: 2.1 },
-      { url: '/models/kenney-cars/firetruck.glb', x: -90, z: -45, ry: -Math.PI/2, s: 2.1 },
-      { url: '/models/kenney-cars/police.glb', x: 45, z: 75, ry: 0, s: 2.1 },
-      { url: '/models/kenney-cars/delivery.glb', x: -120, z: 75, ry: Math.PI/2, s: 2.1 },
+      { url: '/models/city-kit/veiculos/carro.glb', x: -20, z: 45, ry: 0, s: 2.4 },
+      { url: '/models/city-kit/veiculos/taxi.glb', x: 20, z: -45, ry: Math.PI, s: 2.4 },
+      { url: '/models/city-kit/veiculos/onibus.glb', x: 90, z: 45, ry: Math.PI/2, s: 2.2 },
+      { url: '/models/city-kit/veiculos/caminhao_bombeiros.glb', x: -90, z: -45, ry: -Math.PI/2, s: 2.2 },
+      { url: '/models/city-kit/veiculos/ambulancia.glb', x: -150, z: -20, ry: Math.PI/2, s: 2.2 },
     ];
 
     // Props urbains pour densifier la ville
