@@ -49,6 +49,12 @@ export class LevelProgression {
     }
   }
 
+  loseXp(percent = 0.08) {
+    const loss = Math.max(0, Math.floor(this.xp * percent));
+    this.xp = Math.max(0, this.xp - loss);
+    return loss;
+  }
+
   gainXp(amount) {
     this.xp += amount;
     const leveled = [];

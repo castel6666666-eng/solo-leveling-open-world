@@ -499,15 +499,16 @@ export class Game {
     if (!this.inDungeon) return;
     const lvl = this.dungeonLevel;
     const kinds = initial
-      ? ['goblin', 'shadow', 'goblin2', 'shadow', 'wolf', 'ghost', 'mage', 'goblin2', 'shadow', 'wolf', 'ghost', 'mage']
-      : ['shadow', 'goblin', 'wolf', 'ghost', 'goblin2', 'mage', 'shadow'];
-    const count = initial ? 14 : 4;
+      ? ['goblin', 'shadow', 'goblin2', 'shadow', 'wolf', 'ghost', 'mage', 'goblin2', 'shadow', 'wolf', 'ghost', 'mage', 'shadow', 'mage', 'wolf', 'goblin2']
+      : ['shadow', 'goblin', 'wolf', 'ghost', 'goblin2', 'mage', 'shadow', 'mage'];
+    const count = initial ? 20 : 6;
     for (let i = 0; i < count; i++) {
       const point = this.dungeon.randomPoint(this.player.position, 10);
-      this.enemies.push(new Enemy(this.dungeonScene, this.dungeon, point, kinds[i % kinds.length], this.models, lvl));
+      const mobLvl = lvl + (i % 3 === 0 ? 1 : 0);
+      this.enemies.push(new Enemy(this.dungeonScene, this.dungeon, point, kinds[i % kinds.length], this.models, mobLvl));
     }
     if (initial) {
-      this.enemies.push(new Enemy(this.dungeonScene, this.dungeon, this.dungeon.bossPosition.clone(), 'boss', this.models, lvl));
+      this.enemies.push(new Enemy(this.dungeonScene, this.dungeon, this.dungeon.bossPosition.clone(), 'boss', this.models, lvl + 2));
     }
   }
 
@@ -1392,10 +1393,12 @@ export class Game {
   handleDeath() {
     this.state = 'dead';
     this.combatTarget = null;
-    this.setMessage('Vous êtes tombé... Niveau ' + this.levelSystem.level, 999);
+    const xpLost = this.levelSystem.loseXp ? this.levelSystem.loseXp(0.10) : 0;
+    const msg = 'Vous êtes tombé... Niveau ' + this.levelSystem.level + (xpLost ? ' (-' + xpLost + ' XP)' : '');
+    this.setMessage(msg, 999);
     if (document.pointerLockElement) document.exitPointerLock();
     const dm = this.deathOverlay.querySelector('#death-msg');
-    if (dm) dm.textContent = 'Niveau ' + this.levelSystem.level;
+    if (dm) dm.textContent = 'Niveau ' + this.levelSystem.level + (xpLost ? '  •  -' + xpLost + ' XP' : '');
     this.deathOverlay.style.display = 'flex';
     this.saveGame();
   }
