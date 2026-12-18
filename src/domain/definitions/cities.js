@@ -9,6 +9,7 @@ export const CITY_DEFS = [
     subtitle: 'Capitale des chasseurs',
     desc: "Grande ville moderne, siège de l'Association des Chasseurs.",
     seed: 0,
+    theme: 'modern',
     palette: { ground: '#2a2d36', road: '#1b1d24', sidewalk: '#676c76', plaza: '#4a4e59', border: 0x6a6f7c },
     gates: [
       { id: 'east', name: 'Faille du Centre-Est', x: 60, z: 0, level: 1 },
@@ -35,6 +36,7 @@ export const CITY_DEFS = [
     subtitle: 'Zone de guerre — la plus dure',
     desc: "Île volcanique infestée de monstres. Aucun portail : les monstres attaquent dès votre arrivée. Niveau 28.",
     seed: 17,
+    theme: 'volcano',
     // Zone de combat : pas de portail, une horde de monstres apparaît à l'arrivée.
     area: { level: 28, count: 16 },
     palette: { ground: '#3a372c', road: '#24221c', sidewalk: '#8f8474', plaza: '#5e594a', border: 0x7d7663 },
@@ -55,6 +57,7 @@ export const CITY_DEFS = [
     subtitle: 'Terres sombres',
     desc: "Forteresse des Monarques. Les failles les plus profondes y règnent.",
     seed: 53,
+    theme: 'demon',
     palette: { ground: '#2a2228', road: '#1a1418', sidewalk: '#5a4a56', plaza: '#4a3a48', border: 0x63485e },
     sky: {
       skyTopDay: '#3a1030', skyHorizonDay: '#b0486a', skyDusk: '#ff3a2a',

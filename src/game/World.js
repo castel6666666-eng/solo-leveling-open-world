@@ -19,6 +19,44 @@ const SIGN_TEXTS = ['CAFÉ', '24H', 'RAMEN', 'PHARMACIE', 'HÔTEL', 'MARCHÉ', '
 const SIGN_COLORS = ['#ff4d8d', '#38bdf8', '#fbbf24', '#a855f7', '#34d399', '#fb7185', '#f97316', '#e2e8f0'];
 const CAR_COLORS = [0x2b3442, 0x8a93a6, 0xd9dde4, 0x1a1a1e, 0x7f1d1d, 0x1e3a5f, 0xb45309, 0x3f6212, 0x9ca3af];
 
+// Modèles du village volcanique de Jeju (cases, arbres tropicaux, rochers)
+const VOLCANO_KIT = [
+  { url: '/models/city-real/cottage-house.glb', x: -64, z: -56, ry: 0.4, s: 3.2, half: 5.5 },
+  { url: '/models/city-real/cape-cod-house.glb', x: 62, z: -66, ry: -0.6, s: 3.2, half: 5.5 },
+  { url: '/models/city-real/colonial-style-house.glb', x: -72, z: 64, ry: 1.2, s: 3.2, half: 5.5 },
+  { url: '/models/city-real/dream-house.glb', x: 68, z: 58, ry: 2.4, s: 3.2, half: 5.5 },
+  { url: '/models/city-real/classic-villa-house.glb', x: -126, z: 22, ry: 0.8, s: 3.4, half: 5.8 },
+  { url: '/models/city-real/suburban-family-house.glb', x: 126, z: -28, ry: 2.0, s: 3.4, half: 5.8 },
+  { url: '/models/city-real/cottage-house.glb', x: -140, z: -110, ry: 1.9, s: 3.0, half: 5.2 },
+  { url: '/models/city-real/cape-cod-house.glb', x: 120, z: 112, ry: 0.2, s: 3.0, half: 5.2 },
+  { url: '/models/city-kit/mobiliario/quiosque.glb', x: -28, z: 28, ry: 0.5, s: 2.2 },
+  { url: '/models/city-kit/mobiliario/quiosque.glb', x: 28, z: -28, ry: 2.1, s: 2.2 },
+  { url: '/models/city-kit/vegetacao/buriti.glb', x: -40, z: -34, ry: 0, s: 3.0 },
+  { url: '/models/city-kit/vegetacao/buriti.glb', x: 44, z: 22, ry: 1.2, s: 3.0 },
+  { url: '/models/city-kit/vegetacao/buriti.glb', x: 96, z: 20, ry: 2.0, s: 3.0 },
+  { url: '/models/city-kit/vegetacao/araucaria.glb', x: -92, z: 6, ry: 0.3, s: 3.0 },
+  { url: '/models/city-kit/vegetacao/araucaria.glb', x: 6, z: -86, ry: 1.1, s: 3.0 },
+  { url: '/models/city-kit/vegetacao/arbustos.glb', x: -26, z: -30, ry: 0, s: 2.4 },
+  { url: '/models/city-kit/vegetacao/arbustos.glb', x: 30, z: 26, ry: 1.7, s: 2.4 },
+  { url: '/models/city-kit/vegetacao/pedras.glb', x: -46, z: 40, ry: 0.6, s: 2.6 },
+  { url: '/models/city-kit/vegetacao/pedras.glb', x: 40, z: -44, ry: 2.2, s: 2.6 },
+  { url: '/models/city-kit/mobiliario/cerca_madeira.glb', x: -34, z: 44, ry: 0, s: 2.2 },
+  { url: '/models/city-kit/mobiliario/cerca_madeira.glb', x: 34, z: -46, ry: 0.4, s: 2.2 },
+];
+
+// Modèles du Royaume des Démons (tours sombres teintées)
+const DEMON_TINT = [0.42, 0.32, 0.52];
+const DEMON_KIT = [
+  { url: '/models/city-real/futuristic-skyscraper.glb', x: -96, z: -92, ry: 0, s: 12, half: 16, tint: DEMON_TINT },
+  { url: '/models/city-real/glass-office-building.glb', x: 102, z: -72, ry: Math.PI / 2, s: 12, half: 16, tint: DEMON_TINT },
+  { url: '/models/city-real/apartment-tower-block.glb', x: -112, z: 82, ry: 0.3, s: 9, half: 12, tint: DEMON_TINT },
+  { url: '/models/city-real/art-deco-apartment-building.glb', x: 92, z: 112, ry: 1.1, s: 9, half: 12, tint: DEMON_TINT },
+  { url: '/models/city-real/city-block-corner-building.glb', x: -42, z: -152, ry: 0, s: 8, half: 11, tint: DEMON_TINT },
+  { url: '/models/city-real/realistic-city-building.glb', x: 166, z: 22, ry: -Math.PI / 2, s: 9, half: 12, tint: DEMON_TINT },
+  { url: '/models/city-real/downtown-storefront-row.glb', x: -170, z: -36, ry: Math.PI / 2, s: 8, half: 11, tint: DEMON_TINT },
+  { url: '/models/city-real/japanese-city-building.glb', x: 42, z: 162, ry: Math.PI, s: 8, half: 11, tint: DEMON_TINT },
+];
+
 // Couleurs du cycle jour/nuit
 const DN = {
   skyTopDay: new THREE.Color('#1c57bd'),
@@ -97,19 +135,28 @@ export class World {
     this.props = [];
     this.colliders = [];
     this.roadCenters = ROAD_CENTERS;
+    this.theme = this.city.theme || 'modern';
     this.setupLighting();
     this.setupSky();
     this.buildGround();
-    this.buildRoads();
-    this.buildCity();
-    this.buildPlaza();
-    this.buildPark();
-    this.buildRiver();
-    this.buildStreetFurniture();
-    this.buildNamsan();
+    if (this.theme === 'modern') {
+      // Séoul : grille de rues, immeubles, parc, rivière, circulation, pluie.
+      this.buildRoads();
+      this.buildCity();
+      this.buildPlaza();
+      this.buildPark();
+      this.buildRiver();
+      this.buildStreetFurniture();
+      this.buildNamsan();
+      this.buildRain();
+      this.buildTraffic();
+    } else {
+      // Jeju (volcan) et Royaume des Démons : décor propre à chaque thème.
+      this.buildPlaza();
+      if (this.theme === 'volcano') this.buildVolcanoTheme();
+      else this.buildDemonTheme();
+    }
     this.buildGates();
-    this.buildRain();
-    this.buildTraffic();
     this.time = 0.25;
     this.dayLength = 240;
   }
@@ -586,7 +633,11 @@ export class World {
     base.position.set(fx, 0.45, fz);
     base.castShadow = true; base.receiveShadow = true;
     this.scene.add(base);
-    const waterMat = new THREE.MeshStandardMaterial({ color: 0x2a6a9e, roughness: 0.12, metalness: 0.5, transparent: true, opacity: 0.82, emissive: 0x0a2a4a, emissiveIntensity: 0.4 });
+    const waterMat = this.theme === 'volcano'
+      ? new THREE.MeshStandardMaterial({ color: 0xff5a14, roughness: 0.5, metalness: 0.1, emissive: 0xff3000, emissiveIntensity: 0.9 })
+      : this.theme === 'demon'
+        ? new THREE.MeshStandardMaterial({ color: 0x7b2ff7, roughness: 0.3, metalness: 0.4, transparent: true, opacity: 0.9, emissive: 0x4a10c0, emissiveIntensity: 0.9 })
+        : new THREE.MeshStandardMaterial({ color: 0x2a6a9e, roughness: 0.12, metalness: 0.5, transparent: true, opacity: 0.82, emissive: 0x0a2a4a, emissiveIntensity: 0.4 });
     const water = new THREE.Mesh(new THREE.CylinderGeometry(4.7, 4.7, 0.12, 28), waterMat);
     water.position.set(fx, 0.86, fz);
     this.scene.add(water);
@@ -598,7 +649,7 @@ export class World {
     bowl.position.set(fx, 2.9, fz);
     bowl.castShadow = true;
     this.scene.add(bowl);
-    const jetMat = new THREE.MeshBasicMaterial({ color: 0xbfe6ff, transparent: true, opacity: 0.55 });
+    const jetMat = new THREE.MeshBasicMaterial({ color: this.theme === 'volcano' ? 0xffb066 : this.theme === 'demon' ? 0xd8b4fe : 0xbfe6ff, transparent: true, opacity: 0.55 });
     const jet = new THREE.Mesh(new THREE.ConeGeometry(0.35, 2.2, 10, 1, true), jetMat);
     jet.position.set(fx, 4.2, fz);
     this.scene.add(jet);
@@ -638,14 +689,58 @@ export class World {
     }
 
     // éclairage de la place
+    const plazaLightCol = this.theme === 'volcano' ? 0xffa040 : this.theme === 'demon' ? 0xb07cff : 0xffd9a0;
     for (const [lx, lz] of [[-12, -10], [12, -10], [-12, 12], [12, 12]]) {
-      const light = new THREE.PointLight(0xffd9a0, 26, 34, 1.8);
+      const light = new THREE.PointLight(plazaLightCol, 26, 34, 1.8);
       light.position.set(lx, 6.5, lz);
       this.scene.add(light);
     }
   }
 
   addTree(x, z, height = 5) {
+    if (this.theme === 'demon') {
+      // arbre mort, sans feuilles
+      if (!this._deadMat) this._deadMat = new THREE.MeshStandardMaterial({ color: 0x241c2a, roughness: 0.95 });
+      const mat = this._deadMat;
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.3, height * 0.7, 6), mat);
+      trunk.position.set(x, height * 0.35, z);
+      trunk.castShadow = true;
+      this.scene.add(trunk);
+      for (let i = 0; i < 3; i++) {
+        const a = (i / 3) * Math.PI * 2 + x * 0.3;
+        const br = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.12, height * 0.5, 5), mat);
+        br.position.set(x + Math.cos(a) * height * 0.14, height * 0.68 + i * 0.2, z + Math.sin(a) * height * 0.14);
+        br.rotation.set(Math.sin(a) * 0.9, 0, -Math.cos(a) * 0.9);
+        br.castShadow = true;
+        this.scene.add(br);
+      }
+      return;
+    }
+    if (this.theme === 'volcano') {
+      // palmier
+      if (!this._palmTrunkMat) {
+        this._palmTrunkMat = new THREE.MeshStandardMaterial({ color: 0x5a3f2a, roughness: 0.95 });
+        this._palmLeafMat = new THREE.MeshStandardMaterial({ color: 0x1f5a35, roughness: 0.9, side: THREE.DoubleSide });
+      }
+      const lean = ((x * 13 + z * 7) % 10) / 60;
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.28, height, 6), this._palmTrunkMat);
+      trunk.position.set(x, height / 2, z);
+      trunk.rotation.z = lean;
+      trunk.castShadow = true;
+      this.scene.add(trunk);
+      const topX = x - Math.sin(lean) * height * 0.5, topY = height - 0.05;
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        const leaf = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.08, 0.55), this._palmLeafMat);
+        leaf.rotation.order = 'YXZ';
+        leaf.position.set(topX + Math.cos(a) * 0.9, topY, z + Math.sin(a) * 0.9);
+        leaf.rotation.y = -a;
+        leaf.rotation.z = -0.35;
+        leaf.castShadow = true;
+        this.scene.add(leaf);
+      }
+      return;
+    }
     if (!this._trunkMat) {
       this._trunkMat = new THREE.MeshStandardMaterial({ color: 0x4a3423, roughness: 0.95 });
       this._leafMat = new THREE.MeshStandardMaterial({ color: 0x1f4d2c, roughness: 0.9 });
@@ -1113,7 +1208,7 @@ export class World {
   }
 
   async _loadCityKit() {
-    const loader = new GLTFLoader();
+        const loader = new GLTFLoader();
     const maxAniso = (this.renderer && this.renderer.capabilities) ? this.renderer.capabilities.getMaxAnisotropy() : 8;
     const load = (url) => new Promise((resolve) => loader.load(url, (g) => resolve(g.scene), undefined, () => resolve(null)));
     const place = (obj, x, z, ry = 0, scale = 1) => {
@@ -1137,6 +1232,35 @@ export class World {
       });
       this.scene.add(obj);
     };
+
+    // Jeju et Royaume des Démons : décor propre au thème, sans les immeubles de Séoul.
+    if (this.theme === 'volcano' || this.theme === 'demon') {
+      const defs = this.theme === 'volcano' ? VOLCANO_KIT : DEMON_KIT;
+      const loaded = await Promise.all(defs.map((d) => load(d.url)));
+      let count = 0;
+      loaded.forEach((obj, i) => {
+        const d = defs[i];
+        if (!obj) return;
+        if (d.tint) {
+          obj.traverse((o) => {
+            if (!o.isMesh) return;
+            const mats = Array.isArray(o.material) ? o.material : [o.material];
+            const cloned = mats.map((m) => {
+              if (!m) return m;
+              const c = m.clone();
+              if (c.color) c.color.multiply(new THREE.Color(d.tint[0], d.tint[1], d.tint[2]));
+              return c;
+            });
+            o.material = Array.isArray(o.material) ? cloned : cloned[0];
+          });
+        }
+        place(obj, d.x, d.z, d.ry, d.s);
+        count++;
+        if (d.half) this.colliders.push({ minX: d.x - d.half, maxX: d.x + d.half, minZ: d.z - d.half, maxZ: d.z + d.half });
+      });
+      console.log('[city-kit] thème', this.theme, 'modèles chargés:', count);
+      return;
+    }
 
     // Bâtiments réalistes (remplacement des anciens blocs low-poly)
     const buildingDefs = [
@@ -1289,6 +1413,131 @@ export class World {
       if (placeFitted(m, slot, ry)) placed++;
     }
     console.log('[city-kit] modèles chargés:', count, 'bâtiments GLB:', placed);
+  }
+
+  // ---------- Jeju : île volcanique ----------
+  buildVolcanoTheme() {
+    const rand = mulberry32(1701);
+    const pools = [
+      [-58, -22, 9], [52, 34, 7], [-32, 78, 10], [86, -58, 11], [-96, -80, 12],
+      [24, -96, 8], [128, 64, 13], [-134, 72, 10], [72, 142, 12], [-70, 148, 9],
+      [-158, -24, 11], [160, -128, 12], [-28, -150, 9],
+    ];
+    const lavaMat = new THREE.MeshBasicMaterial({ color: 0xff5a12 });
+    const rimMat = new THREE.MeshStandardMaterial({ color: 0x241a16, roughness: 0.95 });
+    for (const [x, z, r] of pools) {
+      const rim = new THREE.Mesh(new THREE.CylinderGeometry(r + 1.6, r + 2.4, 0.35, 22), rimMat);
+      rim.position.set(x, 0.1, z);
+      rim.receiveShadow = true;
+      this.scene.add(rim);
+      const lava = new THREE.Mesh(new THREE.CircleGeometry(r, 24), lavaMat);
+      lava.rotation.x = -Math.PI / 2;
+      lava.position.set(x, 0.3, z);
+      this.scene.add(lava);
+      this.colliders.push({ minX: x - r - 1, maxX: x + r + 1, minZ: z - r - 1, maxZ: z + r + 1 });
+    }
+    // rochers de basalte
+    const rocks = [];
+    for (let i = 0; i < 150; i++) {
+      const a = rand() * Math.PI * 2;
+      const d = 28 + rand() * 172;
+      const x = Math.cos(a) * d, z = Math.sin(a) * d;
+      if (pools.some(([px, pz, pr]) => Math.hypot(x - px, z - pz) < pr + 3)) continue;
+      const sc = 0.6 + rand() * 2.2;
+      rocks.push({ x, y: sc * 0.45, z, ry: rand() * 6, sx: sc, sy: sc * (0.7 + rand() * 0.6), sz: sc, rz: (rand() - 0.5) * 0.5, color: rand() < 0.5 ? 0x2b2926 : 0x3a352f });
+      if (sc > 1.9) this.colliders.push({ minX: x - sc, maxX: x + sc, minZ: z - sc, maxZ: z + sc });
+    }
+    this.scene.add(makeInstanced(new THREE.DodecahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, flatShading: true }), rocks, { castShadow: true, receiveShadow: true }));
+    // palmiers
+    for (let i = 0; i < 34; i++) {
+      const a = rand() * Math.PI * 2;
+      const d = 32 + rand() * 150;
+      const x = Math.cos(a) * d, z = Math.sin(a) * d;
+      if (pools.some(([px, pz, pr]) => Math.hypot(x - px, z - pz) < pr + 4)) continue;
+      this.addTree(x, z, 5 + rand() * 3);
+    }
+    // volcans en arrière-plan
+    const coneMat = new THREE.MeshStandardMaterial({ color: 0x2a2420, roughness: 0.96 });
+    const glowMat = new THREE.MeshBasicMaterial({ color: 0xff6a1a });
+    for (const [vx, vz, r, h] of [[-250, -200, 62, 52], [235, -170, 48, 40], [210, 220, 55, 44]]) {
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(r, h, 20), coneMat);
+      cone.position.set(vx, h / 2, vz);
+      this.scene.add(cone);
+      const glow = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.16, r * 0.16, 0.8, 16), glowMat);
+      glow.position.set(vx, h * 0.94, vz);
+      this.scene.add(glow);
+      const pl = new THREE.PointLight(0xff5a12, 3, 120);
+      pl.position.set(vx, h + 4, vz);
+      this.scene.add(pl);
+    }
+    for (const [x, z] of [[-58, -22], [86, -58], [128, 64]]) {
+      const l = new THREE.PointLight(0xff5a12, 2.2, 42);
+      l.position.set(x, 2.2, z);
+      this.scene.add(l);
+    }
+  }
+
+  // ---------- Royaume des Démons : forteresse sombre ----------
+  buildDemonTheme() {
+    const rand = mulberry32(5309);
+    const wallMat = new THREE.MeshStandardMaterial({ color: 0x1c1424, roughness: 0.9, metalness: 0.1 });
+    const E = 204;
+    for (const [x, z, w, d, h] of [[0, -E, 420, 7, 16], [0, E, 420, 7, 16], [-E, 0, 7, 420, 16], [E, 0, 7, 420, 16]]) {
+      const wm = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wallMat);
+      wm.position.set(x, h / 2, z);
+      wm.receiveShadow = true;
+      this.scene.add(wm);
+    }
+    this.colliders.push({ minX: -215, maxX: -200, minZ: -215, maxZ: 215 });
+    this.colliders.push({ minX: 200, maxX: 215, minZ: -215, maxZ: 215 });
+    this.colliders.push({ minX: -215, maxX: 215, minZ: -215, maxZ: -200 });
+    this.colliders.push({ minX: -215, maxX: 215, minZ: 200, maxZ: 215 });
+    const capMat = new THREE.MeshStandardMaterial({ color: 0x2a1a34, roughness: 0.9 });
+    for (const [tx, tz] of [[-204, -204], [204, -204], [-204, 204], [204, 204]]) {
+      const t = new THREE.Mesh(new THREE.CylinderGeometry(13, 15, 34, 10), wallMat);
+      t.position.set(tx, 17, tz);
+      this.scene.add(t);
+      const cap = new THREE.Mesh(new THREE.ConeGeometry(16, 14, 10), capMat);
+      cap.position.set(tx, 41, tz);
+      this.scene.add(cap);
+      const gl = new THREE.PointLight(0xc060ff, 2.5, 90);
+      gl.position.set(tx, 30, tz);
+      this.scene.add(gl);
+    }
+    // aiguilles d'obsidienne
+    const spires = [];
+    for (let i = 0; i < 34; i++) {
+      const a = rand() * Math.PI * 2;
+      const d = 62 + rand() * 122;
+      const x = Math.cos(a) * d, z = Math.sin(a) * d;
+      const r = 2.4 + rand() * 3.4;
+      const h = 14 + rand() * 26;
+      spires.push({ x, y: h / 2, z, sx: r, sy: h, sz: r, ry: rand() * 3, rz: (rand() - 0.5) * 0.16, color: rand() < 0.5 ? 0x150f1c : 0x231a2e });
+      if (r > 3.6) this.colliders.push({ minX: x - r, maxX: x + r, minZ: z - r, maxZ: z + r });
+    }
+    this.scene.add(makeInstanced(new THREE.ConeGeometry(1, 1, 7), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55, metalness: 0.35, flatShading: true }), spires, { castShadow: true }));
+    // cristaux lumineux
+    const crystals = [];
+    const cCols = [0xb44cff, 0xff3b6b, 0x7c4dff, 0xff7a3a];
+    for (let i = 0; i < 70; i++) {
+      const a = rand() * Math.PI * 2;
+      const d = 34 + rand() * 158;
+      const x = Math.cos(a) * d, z = Math.sin(a) * d;
+      const sc = 0.7 + rand() * 1.6;
+      crystals.push({ x, y: sc * 1.3, z, sx: sc, sy: sc * 2.6, sz: sc, ry: rand() * 6, rz: (rand() - 0.5) * 0.5, color: cCols[Math.floor(rand() * cCols.length)] });
+    }
+    this.scene.add(makeInstanced(new THREE.OctahedronGeometry(1, 0), new THREE.MeshBasicMaterial({ color: 0xffffff }), crystals));
+    // arbres morts
+    for (let i = 0; i < 22; i++) {
+      const a = rand() * Math.PI * 2;
+      const d = 34 + rand() * 148;
+      this.addTree(Math.cos(a) * d, Math.sin(a) * d, 4.5 + rand() * 2.5);
+    }
+    for (const [x, z] of [[-70, -70], [78, 64], [0, -120], [110, -100]]) {
+      const l = new THREE.PointLight(0x9a4dff, 2.4, 50);
+      l.position.set(x, 3, z);
+      this.scene.add(l);
+    }
   }
 
   update(dt, playerPos = null) {

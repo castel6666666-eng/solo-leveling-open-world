@@ -1442,7 +1442,7 @@ export class Game {
     // Critique rare (style Rappelz) : vient du stuff + un peu de LUK
     const fromGear = this.equippedStat('crit');
     const luk = this.levelSystem?.stats?.luk || 0;
-    return Math.min(0.6, (fromGear * 0.01) + (luk * 0.002) + skillBonus(this.levelSystem.skills, 'crit', 'bonusCrit'));
+    return Math.min(1, (fromGear * 0.01) + (luk * 0.002) + skillBonus(this.levelSystem.skills, 'crit', 'bonusCrit'));
   }
 
   syncQuests() {
