@@ -5,7 +5,7 @@ export const ENEMY_DEFS = {
   boss:    { kind: 'boss',    hp: 420, atk: 22, speed: 2.4, aggroRange: 24, attackRange: 3.4, attackCooldown: 1.9, windupTime: 0.8,  xpReward: 300, scale: 1.0, goldReward: 100, model: 'boss', isBoss: true },
   ghost:   { kind: 'ghost',   hp: 30,  atk: 6,  speed: 3.6, aggroRange: 20, attackRange: 2.1, attackCooldown: 1.1, windupTime: 0.5,  xpReward: 20,  scale: 1.0, goldReward: 6,   model: 'ghost' },
   wolf:    { kind: 'wolf',    hp: 40,  atk: 8,  speed: 5.5, aggroRange: 26, attackRange: 1.8, attackCooldown: 0.85, windupTime: 0.32, xpReward: 25, scale: 0.9, goldReward: 7,   model: 'shadow' },
-  mage:    { kind: 'mage',    hp: 35,  atk: 12, speed: 2.8, aggroRange: 30, attackRange: 12,  attackCooldown: 2.0, windupTime: 0.55, xpReward: 30,  scale: 1.0, goldReward: 9,   model: 'ghost' },
+  mage:    { kind: 'mage',    hp: 35,  atk: 18, speed: 2.8, aggroRange: 32, attackRange: 14,  attackCooldown: 1.6, windupTime: 0.45, xpReward: 30,  scale: 1.0, goldReward: 9,   model: 'ghost' },
   shadow:  { kind: 'shadow',  hp: 45,  atk: 9,  speed: 3.0, aggroRange: 24, attackRange: 2.3, attackCooldown: 1.3, windupTime: 0.48, xpReward: 28,  scale: 1.0, goldReward: 8,   model: 'shadow' },
   pirate:   { kind: 'pirate',   hp: 38,  atk: 7,  speed: 4.0, aggroRange: 22, attackRange: 2.0, attackCooldown: 1.0, windupTime: 0.4,  xpReward: 20,  scale: 1.0, goldReward: 7,   model: 'pirate' },
   astronaut:{ kind: 'astronaut',hp: 32,  atk: 6,  speed: 3.8, aggroRange: 20, attackRange: 2.0, attackCooldown: 1.1, windupTime: 0.45, xpReward: 18,  scale: 1.0, goldReward: 6,   model: 'astronaut' },

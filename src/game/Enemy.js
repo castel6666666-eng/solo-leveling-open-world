@@ -54,7 +54,7 @@ export class Enemy {
     // Difficulté du donjon : plus le niveau est élevé, plus les monstres sont forts
     const m = Math.max(0, level - 1);
     this.dungeonLevel = level;
-    this.stats.hp = Math.round(this.stats.hp * (1 + 0.45 * m));
+    this.stats.hp = Math.round(this.stats.hp * (1 + 0.45 * m) * 2); // HP doublés
     this.stats.maxHp = this.stats.hp;
     this.stats.atk = Math.round(this.stats.atk * (1 + 0.3 * m));
     this.baseAtk = this.stats.atk;

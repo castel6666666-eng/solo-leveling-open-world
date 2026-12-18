@@ -1,4 +1,4 @@
-﻿import * as THREE from 'three';
+import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { RGBELoader } from 'three/examples/jsm/loaders/RGBELoader.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
@@ -512,8 +512,8 @@ export class Game {
     if (!this.inDungeon) return;
     const lvl = this.dungeonLevel;
     const kinds = initial
-      ? ['goblin', 'shadow', 'goblin2', 'shadow', 'wolf', 'ghost', 'mage', 'goblin2', 'shadow', 'wolf', 'ghost', 'mage', 'shadow', 'mage', 'wolf', 'goblin2']
-      : ['shadow', 'goblin', 'wolf', 'ghost', 'goblin2', 'mage', 'shadow', 'mage'];
+      ? ['goblin', 'shadow', 'goblin2', 'shadow', 'wolf', 'ghost', 'goblin2', 'shadow', 'wolf', 'goblin2', 'shadow', 'wolf', 'goblin', 'mage', 'shadow', 'goblin2']
+      : ['shadow', 'goblin', 'wolf', 'ghost', 'goblin2', 'shadow', 'wolf', 'mage'];
     const count = initial ? 20 : 6;
     for (let i = 0; i < count; i++) {
       const point = this.dungeon.randomPoint(this.player.position, 10);
@@ -532,7 +532,7 @@ export class Game {
     const area = def && def.area;
     if (!area || this.inDungeon) return;
     const level = Math.max(1, Math.floor(area.level || 1));
-    const kinds = ['wolf', 'goblin2', 'mage', 'shadow', 'ghost', 'goblin2', 'wolf', 'mage'];
+    const kinds = ['wolf', 'goblin2', 'shadow', 'ghost', 'goblin2', 'wolf', 'shadow', 'mage'];
     const count = initial ? (area.count || 16) : 5;
     const p = this.player.position;
     const blocked = (x, z, r) => {
@@ -1335,7 +1335,8 @@ export class Game {
           const dir = new THREE.Vector3().subVectors(playerPos, e.mesh.position);
           dir.y = 0;
           if (dir.length() > 0.01) dir.normalize();
-          const proj = this.spawnProjectile(e.mesh.position.clone().add(new THREE.Vector3(0, 1.3, 0)), dir, 17, e.stats.atk, 'enemy');
+          // Attaque distance améliorée (plus rapide, plus dangereuse)
+          const proj = this.spawnProjectile(e.mesh.position.clone().add(new THREE.Vector3(0, 1.3, 0)), dir, 24, Math.round(e.stats.atk * 1.25), 'enemy');
           this.projectiles.push(proj);
         } else if (e.mesh.position.distanceTo(playerPos) <= e.stats.attackRange + 0.8) {
           this.hurtPlayer(e.stats.atk);
@@ -1365,7 +1366,7 @@ export class Game {
         const origin = e.mesh.position.clone().add(new THREE.Vector3(0, 1.3, 0));
         for (const spread of [-0.18, 0, 0.18]) {
           const dir = dir0.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), spread);
-          this.projectiles.push(this.spawnProjectile(origin.clone(), dir, 19, Math.round(e.stats.atk * 0.9), 'enemy'));
+          this.projectiles.push(this.spawnProjectile(origin.clone(), dir, 24, Math.round(e.stats.atk * 1.1), 'enemy'));
         }
         this.setMessage('Le mage lance une salve â€” esquivez !', 1.4);
       }
