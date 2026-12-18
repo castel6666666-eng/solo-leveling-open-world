@@ -90,7 +90,7 @@ export default {
       slot.dataset.slot = idx;
       if (it) {
         slot.style.borderColor = this.selectedSlot === idx ? '#fbbf24' : it.rarityColor;
-        // Indicateur visuel d'objet : carré coloré avec icône intégrée
+        // Indicateur visuel d'objet : carré coloré avec icône externe PNG
         const visual = document.createElement('div');
         visual.className = 'inv-visual';
         visual.style.cssText = `
@@ -103,20 +103,19 @@ export default {
           border-radius: 3px;
           position: relative;
         `;
-        // Icônes d'items intégrées en data URLs (toujours visibles)
-        const iconDataUrls = {
-          weapon: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI4MiIgaGVpZ2h0PSI4MiIgdmVyc2lvbj0iMS4wIiB2ZXJzaW9uPSIxLjEiPgogIDxyZWN0IHdpZHRoPSIxNCIgaGVpZ2h0PSIxNCIgZmlsbD0iI2MwZmZiZiIgcG9pbnSiQyIvPgogIDwvc3ZnPg==',
-          helmet: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyMiIgaGVpZ2h0PSIyMiIgdmVyc2lvbj0iMS4wIiB2ZXJzaW9uPSIxLjEiPgogIDxyZWN0IHdpZHRoPSI0MCAgaGVpZ2h0PSI0MCIgZmlsbD0iI2hlYWx5MiIgcG9pbjMvNyj//wIjIiBmb250LWZhbWlseT0iQ2VudGVyIiBmb250LXdlaWdodT0iMSI+RFJPXyAhPC9zdmc+',
-          chest: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMiIgaGVpZ2h0PSIxMiIgdmVyc2lvbj0iMS4wIiB2ZXJzaW9uPSIxLjEiPgogIDxyZWN0IHdpZHRoPSIxMiIgaGVpZ2h0PSIxMiIgcG9pbjMvNyj//wIjIiBmb250LWZhbWlseT0iQ2VudGVyIiBmb250LXdlaWdodT0iMSI+RFJPXyAhPC9zdmc+',
-          gloves: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMyIgcG9pbjMvNyj//wIjIiBmb250LWZhbWlseT0iQ2VudGVyIiBmb250LXdlaWdodT0iMSI+RFJPXyAhPC9zdmc+',
-          legs: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMiIgcG9pbjMvNyj//wIjIiBmb250LWZhbWlseT0iQ2VudGVyIiBmb250LXdlaWdodT0iMSI+RFJPXyAhPC9zdmc+',
-          boots: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMyIgcG9pbjMvNyj//wIjIiBmb250LWZhbWlseT0iQ2VudGVyIiBmb250LXdlaWdodT0iMSI+RFJPXyAhPC9zdmc+',
-          ring: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMiIgcG9pbjMvNyj//wIjIiBmb250LWZhbWlseT0iQ2VudGVyIiBmb250LXdlaWdodT0iMSI+RFJPXyAhPC9zdmc+',
-          amulet: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMiIgcG9pbjMvNyj//wIjIiBmb250LWZhbWlseT0iQ2VudGVyIiBmb250LXdlaWdodT0iMSI+RFJPXyAhPC9zdmc+',
-          consumable: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMiIgcG9pbjMvNyj//wIjIiBmb250LWZhbWlseT0iQ2VudGVyIiBmb250LXdlaWdodT0iMSI+RFJPXyAhPC9zdmc+',
-          misc: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMiIgcG9pbjMvNyj//wIjIiBmb250LWZhbWlseT0iQ2VudGVyIiBmb250LXdlaWdodT0iMSI+RFJPXyAhPC9zdmc+'
+        // Icônes d'items externes du pack fivem-icons-photoreal CC0
+        const iconPaths = {
+          weapon: 'images/inventory-icons/weapons/sword_basic.png',
+          helmet: 'images/inventory-icons/armor/helmet01.png',
+          chest: 'images/inventory-icons/armor/chest_plate.png',
+          gloves: 'images/inventory-icons/armor/gloves01.png',
+          boots: 'images/inventory-icons/armor/boots01.png',
+          ring: 'images/inventory-icons/misc/ring01.png',
+          amulet: 'images/inventory-icons/misc/amulet01.png',
+          consumable: 'images/inventory-icons/consumables/potion_hp.png',
+          misc: 'images/inventory-icons/misc/coin01.png'
         };
-        const src = it.type && iconDataUrls[it.type] ? iconDataUrls[it.type] : iconDataUrls.misc;
+        const src = it.type && iconPaths[it.type] ? iconPaths[it.type] : iconPaths.misc;
         const img = document.createElement('img');
         img.src = src;
         img.width = 14;
