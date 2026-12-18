@@ -161,6 +161,7 @@ export class Game {
     this.nearNpc = null;
     this.activeNpc = null;
     this.shadows = [];
+    this.shadowStock = []; // noms des ombres extraites
 
     this.messageTimer = 0;
     this.messageText = '';
@@ -288,6 +289,10 @@ export class Game {
       if (e.code === 'KeyE' && this.state === 'playing') {
         if (this.dialogOpen) this.closeDialog();
         else this.tryInteract();
+      }
+      if (e.code === 'KeyV' && this.state === 'playing') {
+        this.summonShadowArmy();
+        return;
       }
       if (e.code === 'KeyL') {
         this.saveGame();
