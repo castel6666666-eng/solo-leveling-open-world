@@ -94,13 +94,13 @@ export default {
         const visual = document.createElement('div');
         visual.className = 'inv-visual';
         visual.style.cssText = `
-          width: 14px; height: 14px;
+          width: 48px; height: 48px;
           background: ${it.rarityColor};
           border: 2px solid #1e293b;
           flex-shrink: 0;
           display: flex; align-items: center; justify-content: center;
-          font-size: 10px; font-weight: bold; color: white;
-          border-radius: 3px;
+          font-size: 6px; font-weight: bold; color: white;
+          border-radius: 8px;
           position: relative;
         `;
         // Icônes d'items externes du pack fivem-icons-photoreal CC0
@@ -109,48 +109,72 @@ export default {
           helmet: 'images/inventory-icons/armor/helmet01.png',
           chest: 'images/inventory-icons/armor/chest_plate.png',
           gloves: 'images/inventory-icons/armor/gloves01.png',
+          legs: 'images/inventory-icons/armor/legs01.png',
           boots: 'images/inventory-icons/armor/boots01.png',
           ring: 'images/inventory-icons/misc/ring01.png',
           amulet: 'images/inventory-icons/misc/amulet01.png',
           consumable: 'images/inventory-icons/consumables/potion_hp.png',
-          misc: 'images/inventory-icons/misc/coin01.png'
+          misc: 'images/inventory-icons/misc/coin01.png',
+          shield: 'images/inventory-icons/armor/shield01.png',
+          belt: 'images/inventory-icons/armor/belt01.png',
+          earring: 'images/inventory-icons/misc/coin01.png',
+          cloak: 'images/inventory-icons/misc/coin01.png'
         };
         const src = it.type && iconPaths[it.type] ? iconPaths[it.type] : iconPaths.misc;
         const img = document.createElement('img');
         img.src = src;
-        img.width = 14;
-        img.height = 14;
+        img.width = 48;
+        img.height = 48;
         img.style.objectFit = 'contain';
         img.style.filter = 'brightness(' + (it.rarityRank >= 3 ? '1.3' : it.rarityRank >= 4 ? '1.5' : '1') + ')';
         img.title = it.name + ' · ' + it.rarityName + ' · Niv. ' + it.lvl;
         // Fond couleur rareté en overlay
         const colorBg = document.createElement('div');
         colorBg.style.cssText = `
-          position: absolute; width: 100%; height: 100%; background: ${it.rarityColor}; opacity: 0.4; border-radius: 3px.
+          position: absolute; width: 100%; height: 100%; background: ${it.rarityColor}; opacity: 0.4; border-radius: 8px.
         `;
         visual.appendChild(colorBg);
         visual.appendChild(img);
         visual.title = it.name + ' · ' + it.rarityName + ' · Niv. ' + it.lvl;
+        // Label 'Jambières'/'Bottes' pour distinguer les icônes
+        if (it.type === 'legs') {
+          const label = document.createElement('span');
+          label.style.cssText = `
+            position: absolute; bottom: 2px; left: 2px; font-size: 5px; color: white; text-shadow: 1px 1px 2px #000;
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+          `;
+          label.textContent = 'Jambières';
+          visual.appendChild(label);
+        }
+        if (it.type === 'boots') {
+          const label = document.createElement('span');
+          label.style.cssText = `
+            position: absolute; bottom: 2px; left: 2px; font-size: 5px; color: white; text-shadow: 1px 1px 2px #000;
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+          `;
+          label.textContent = 'Bottes';
+          visual.appendChild(label);
+        }
         slot.innerHTML = '';
         slot.appendChild(visual);
         slot.appendChild(visual);
         const itemEl = document.createElement("span");
         itemEl.className = "slot-item";
         itemEl.draggable = true;
-        itemEl.style.cssText = `color:${it.rarityColor};font-size:11px`;
+        itemEl.style.cssText = `color:${it.rarityColor};font-size:6px`;
         itemEl.textContent = it.name;
         slot.appendChild(itemEl);
         if (it.type !== "consumable" && it.lvl > 1) {
           const lvlEl = document.createElement("span");
           lvlEl.className = "slot-lvl";
-          lvlEl.style.marginLeft = "4px";
+          lvlEl.style.marginLeft = "12px";
           lvlEl.textContent = "N" + it.lvl;
           slot.appendChild(lvlEl);
         }
         if (count > 1) {
           const countEl = document.createElement("span");
           countEl.className = "slot-count";
-          countEl.style.marginLeft = "4px";
+          countEl.style.marginLeft = "12px";
           countEl.textContent = "x" + count;
           slot.appendChild(countEl);
         }
@@ -213,12 +237,19 @@ export default {
     if (this.invGold) {
       this.invGold.textContent = `Or: ${inv.gold}  |  Emplacements: ${inv.slots.filter(Boolean).length} / ${inv.capacity}`;
     }
-    if (this.invStats) {
+        if (this.invStats) {
+      const sb = inv.setBonuses ? inv.setBonuses() : {atk:0,def:0,maxHp:0,crit:0,critPower:0,counts:{}};
+      const setParts = [];
+      if ((sb.counts.shadow||0) >= 2) setParts.push('Ombre '+((sb.counts.shadow>=4)?'4/4':'2/4'));
+      if ((sb.counts.monarch||0) >= 2) setParts.push('Monarque '+((sb.counts.monarch>=4)?'4/4':'2/4'));
+      if ((sb.counts.void||0) >= 2) setParts.push('Vide '+((sb.counts.void>=4)?'4/4':'2/4'));
+      const setLine = setParts.length ? ('Set: <b style="color:#c4b5fd">'+setParts.join(', ')+'</b> <span class="inv-detail">(ATK+'+sb.atk+' DEF+'+sb.def+(sb.maxHp?(' HP+'+sb.maxHp):'')+(sb.crit?(' CRIT+'+sb.crit+'%'):'')+(sb.critPower?(' P.CRIT+'+sb.critPower+'%'):'')+')</span><br>') : 'Set: <span class="inv-detail">aucun (2/4 pieces = bonus)</span><br>';
       this.invStats.innerHTML =
-        `ATK : <b>${this.levelSystem.points.atk + inv.atkBonus()}</b> <span class="inv-detail">(base ${this.levelSystem.points.atk} + équipement ${inv.atkBonus()})</span><br>` +
-        `DEF : <b>${this.levelSystem.points.def + inv.defBonus()}</b> <span class="inv-detail">(base ${this.levelSystem.points.def} + équipement ${inv.defBonus()})</span><br>` +
-        `Chance de critique : <b>${Math.round(this.critChance() * 100)} %</b> <span class="inv-detail">(selon la rareté de l'arme)</span><br>` +
-        `<span style="font-size:11px;">Clic gauche : sélectionner<br>Double-clic : équiper / retirer / utiliser<br>Clic droit : détruire<br>Glisser : placer sur le mannequin ou déplacer<br>Couleur = rareté · N = niveau d'objet</span>`;
+        `ATK : <b>${this.levelSystem.points.atk + inv.atkBonus()}</b> <span class="inv-detail">(base ${this.levelSystem.points.atk} + equip ${inv.atkBonus()})</span><br>` +
+        `DEF : <b>${this.levelSystem.points.def + inv.defBonus()}</b> <span class="inv-detail">(base ${this.levelSystem.points.def} + equip ${inv.defBonus()})</span><br>` +
+        `Crit : <b>${Math.round(this.critChance() * 100)} %</b><br>` +
+        setLine +
+        '<span style="font-size:5px;">Clic gauche: selectionner<br>Double-clic: equiper/retirer/utiliser<br>Clic droit: detruire<br>Glisser: deplacer</span>';
     }
     if (this.invEquipped) {
       const parts = EQUIP_SLOTS
@@ -278,12 +309,14 @@ export default {
       }
     }
 
+    const setName = (it.id && it.id.includes('shadow')) ? 'Ombre' : (it.id && (it.id.includes('monarch')||it.id.includes('boss'))) ? 'Monarque' : (it.id && it.id.includes('void')) ? 'Vide' : null;
     tip.innerHTML = `<b style="color:${it.rarityColor}">${it.name}</b><br>` +
-      `<span style="color:${it.rarityColor};font-size:11px;">${it.rarityName} · ${TYPE_LABELS[it.type] || it.type}${it.type !== 'consumable' ? ' · Niv. ' + it.lvl : ''}</span><br>` +
+      `<span style="color:${it.rarityColor};font-size:11px;">${it.rarityName} · ${TYPE_LABELS[it.type] || it.type}${it.type !== 'consumable' ? ' · Niv. ' + it.lvl : ''}${it.tierName ? ' · ' + it.tierName : ''}</span><br>` +
+      (setName ? `<span style="color:#c4b5fd;font-size:11px;">Set: ${setName} (2/4 bonus)</span><br>` : '') +
       (count > 1 ? `<span style="color:#fbbf24;font-size:11px;">Quantité : x${count}</span><br>` : '') +
       (stat ? `<span style="color:#e5e7eb;">${stat}</span><br>` : '') +
-      (sell ? `<span style="color:#9ca3af;font-size:11px;">Vente : ${sell} or</span><br>` : '') +
-      `<span style="color:#9ca3af;font-size:11px;">${it.desc || ''}</span>` +
+      (sell ? `<span style="color:#9ca3af;font-size:5px;">Vente : ${sell} or</span><br>` : '') +
+      `<span style="color:#9ca3af;font-size:5px;">${it.desc || ''}</span>` +
       compareHtml;
     tip.style.display = 'block';
     if (ev) this.moveTooltip(ev);

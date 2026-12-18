@@ -11,6 +11,9 @@ export class Player {
     this._currentAction = null;
     this.feetOffset = (this.mesh.userData && this.mesh.userData.feetOffset) ? this.mesh.userData.feetOffset : 0;
     scene.add(this.mesh);
+    this.auraLight = new THREE.PointLight(0x7c3aed, 1.8, 18);
+    this.auraLight.position.set(0, 2.5, 0);
+    scene.add(this.auraLight);
     this.position = new THREE.Vector3(0, 0, 0);
     this.velocity = new THREE.Vector3();
     this.yaw = 0;

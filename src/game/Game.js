@@ -598,6 +598,7 @@ export class Game {
     this.scene = this.dungeonScene;
     if (this.renderPass) this.renderPass.scene = this.dungeonScene;
     this.scene.add(this.player.mesh);
+    if (this.player.auraLight) this.scene.add(this.player.auraLight);
     this.player.world = this.dungeon;
     this.player.position.copy(this.dungeon.spawnPosition);
     this.player.yaw = Math.PI;
@@ -629,7 +630,9 @@ export class Game {
     // Coffre de donjon (bonus)
     const bonusGold = 20 * this.dungeonLevel;
     this.inventory.gold += bonusGold;
-    const chestLoot = (Math.random() < 0.35) ? rollLoot('boss', Math.max(1, this.dungeonLevel - 1)) : null;
+    const chestLoot = (Math.random() < 0.45) ? rollLoot('boss', Math.max(1, this.dungeonLevel - 1)) : null;
+    // Coffre final visible (à ouvrir)
+    this.spawnDungeonBossChest(chestLoot);
     if (chestLoot) this.inventory.addEntry(chestLoot);
     // Bonus d'XP pour la fin du donjon (croÃ®t avec le niveau du donjon).
     const bonusXp = 40 * this.dungeonLevel;
@@ -1173,21 +1176,41 @@ export class Game {
     });
   }
 
+  spawnDungeonBossChest(lootEntry) {
+    if (!this.inDungeon || !this.dungeon) return;
+    const pos = (this.player && this.player.position) ? this.player.position.clone() : this.dungeon.bossPosition.clone();
+    pos.y = 0;
+    const group = new THREE.Group();
+    const base = new THREE.Mesh(new THREE.BoxGeometry(1.2,0.7,0.8), new THREE.MeshStandardMaterial({color:0x7c5a2a, roughness:0.7, metalness:0.2, emissive:0x3b2a10, emissiveIntensity:0.4}));
+    base.position.y = 0.35; group.add(base);
+    const lid = new THREE.Mesh(new THREE.BoxGeometry(1.25,0.25,0.85), new THREE.MeshStandardMaterial({color:0xa16207, roughness:0.6, metalness:0.25, emissive:0xf59e0b, emissiveIntensity:0.25}));
+    lid.position.y = 0.82; group.add(lid);
+    const glow = new THREE.Mesh(new THREE.CylinderGeometry(0.5,0.8,2.2,16,1,true), new THREE.MeshBasicMaterial({color:0xfbbf24, transparent:true, opacity:0.18, side:THREE.DoubleSide}));
+    glow.position.y = 1.2; group.add(glow);
+    const light = new THREE.PointLight(0xfbbf24, 3, 18); light.position.y = 1.6; group.add(light);
+    group.position.copy(pos);
+    this.dungeon.scene.add(group);
+    this.dungeon.chests = this.dungeon.chests || [];
+    this.dungeon.chests.push({ mesh: group, pos: pos.clone(), radius: 1.8, opened:false, loot: lootEntry || rollLoot('boss', Math.max(1,this.dungeonLevel)) , gold: 30 + this.dungeonLevel*10, final:true });
+  }
+
   spawnDungeonExitPortal() {
     if (!this.inDungeon || !this.dungeon) return;
     if (this.dungeonExitPortal) return;
     const pos = (this.player && this.player.position) ? this.player.position.clone() : new THREE.Vector3(0,0,(this.dungeon.exitZ || 0) - 2);
     pos.y = 0;
     const group = new THREE.Group();
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.6,0.12,10,32), new THREE.MeshBasicMaterial({color:0x7dd3fc}));
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.8,0.14,12,40), new THREE.MeshBasicMaterial({color:0x7dd3fc}));
     ring.rotation.x = Math.PI/2; ring.position.y = 1.2; group.add(ring);
-    const portal = new THREE.Mesh(new THREE.CircleGeometry(1.5,32), new THREE.MeshBasicMaterial({color:0x60a5fa, transparent:true, opacity:0.45, side:THREE.DoubleSide}));
+    const portal = new THREE.Mesh(new THREE.CircleGeometry(1.7,40), new THREE.MeshBasicMaterial({color:0x60a5fa, transparent:true, opacity:0.55, side:THREE.DoubleSide}));
     portal.position.y = 1.2; group.add(portal);
-    const light = new THREE.PointLight(0x60a5fa, 3, 20); light.position.y = 1.5; group.add(light);
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.5,1.2,6,20,1,true), new THREE.MeshBasicMaterial({color:0x93c5fd, transparent:true, opacity:0.18, side:THREE.DoubleSide}));
+    beam.position.y = 3; group.add(beam);
+    const light = new THREE.PointLight(0x60a5fa, 5, 28); light.position.y = 2.0; group.add(light);
     group.position.copy(pos);
     this.dungeon.scene.add(group);
-    this.dungeonExitPortal = { mesh: group, pos: pos.clone(), radius: 2.2 };
-    this.setMessage('Portail de sortie ouvert. Approche-toi pour quitter le donjon.', 3.5);
+    this.dungeonExitPortal = { mesh: group, pos: pos.clone(), radius: 2.4 };
+    this.setMessage('Boss vaincu ! Portail de sortie ouvert (cercle bleu).', 4);
   }
 
   updateDungeonExitPortal(playerPos) {
@@ -1208,11 +1231,11 @@ export class Game {
       if (playerPos.distanceTo(c.pos) < c.radius) {
         c.opened = true;
         if (c.mesh) { c.mesh.visible = false; }
-        const gold = 15 + this.dungeonLevel * 10;
+        const gold = c.gold != null ? c.gold : (15 + this.dungeonLevel * 10);
         this.inventory.gold += gold;
-        if (Math.random() < 0.25) this.inventory.add('potion_hp', 1);
-        const loot = (Math.random() < 0.35) ? rollLoot('mage', this.dungeonLevel) : null;
-        let msg = `Coffre : +${gold} or`;
+        if (!c.final && Math.random() < 0.25) this.inventory.add('potion_hp', 1);
+        const loot = c.loot !== undefined ? c.loot : ((Math.random() < 0.35) ? rollLoot('mage', this.dungeonLevel) : null);
+        let msg = c.final ? `Coffre du boss : +${gold} or` : `Coffre : +${gold} or`;
         if (loot && this.inventory.addEntry(loot)) { const it = getItem(loot); if (it) msg += ` + ${it.name}`; }
         this.setMessage(msg, 2.2);
         this.audio.play('pickup');

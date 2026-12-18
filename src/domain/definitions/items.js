@@ -250,17 +250,19 @@ export function rollLoot(kind, level = 1) {
   let pool = null;
   for (let r = rank; r >= 0 && !pool; r--) pool = POOLS[RARITY_ORDER[r]];
   if (!pool || !pool.length) return null;
-  // Préférer les items proches du palier du donjon
+  // Plus strict par palier : proche du niveau du donjon/joueur
   const candidates = pool.filter(id => {
     const it = ITEMS[id]; if (!it) return false;
-    return Math.abs((it.lvl || 1) - lvl) <= 6 || (it.lvl || 1) <= lvl + 2;
+    const il = it.lvl || 1;
+    return il <= lvl + 3 && il >= Math.max(1, lvl - 4);
   });
-  const pickFrom = candidates.length ? candidates : pool;
+  const loose = candidates.length ? candidates : pool.filter(id => { const it = ITEMS[id]; return it && (it.lvl||1) <= lvl + 5; });
+  const pickFrom = loose.length ? loose : pool;
   const id = pickFrom[Math.floor(Math.random() * pickFrom.length)];
-  const ilvl = Math.max(ITEMS[id].lvl || 1, lvl + (kind === 'boss' ? 1 : 0));
+  const ilvl = Math.max(ITEMS[id].lvl || 1, Math.min(lvl + (kind === 'boss' ? 2 : 0), (ITEMS[id].lvl||1) + 4));
   // Bonus aléatoire rare (style Rappelz) - pas de casse
   let bonus = null;
-  if (Math.random() < (kind === 'boss' ? 0.35 : 0.08)) {
+  if (Math.random() < (kind === 'boss' ? 0.25 : 0.06)) {
     const keys = ['atk','def','maxHp','crit','critPower'];
     const k = keys[Math.floor(Math.random() * keys.length)];
     const val = k === 'maxHp' ? (10 + lvl * 5) : (k === 'critPower' ? 2 + Math.floor(lvl/3) : 1 + Math.floor(lvl/4));
