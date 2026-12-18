@@ -287,7 +287,7 @@ export class Dungeon {
       orb.position.set(x, 1.55, z);
       this.scene.add(orb);
       this.orbs.push(orb);
-      const light = new THREE.PointLight(this.theme.light, 46, 36, 1.6);
+      const light = new THREE.PointLight(this.theme.light, 55, 42, 1.6);
       light.position.set(x, 2.3, z);
       this.scene.add(light);
       this.torchLights.push(light);
@@ -346,7 +346,7 @@ export class Dungeon {
     group.add(torus);
     this.torus = torus;
 
-    const light = new THREE.PointLight(this.theme.portal, 22, 24, 1.6);
+    const light = new THREE.PointLight(this.theme.portal, 28, 30, 1.6);
     light.position.set(0, 4.3, 1.2);
     group.add(light);
 
