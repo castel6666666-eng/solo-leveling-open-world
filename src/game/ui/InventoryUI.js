@@ -90,7 +90,27 @@ export default {
       slot.dataset.slot = idx;
       if (it) {
         slot.style.borderColor = this.selectedSlot === idx ? '#fbbf24' : it.rarityColor;
-        slot.innerHTML = `<span class="slot-item" draggable="true" style="color:${it.rarityColor}">${it.name}</span>` + (it.type !== 'consumable' && it.lvl > 1 ? `<span class="slot-lvl">N${it.lvl}</span>` : '') + (count > 1 ? `<span class="slot-count">${count}</span>` : '');
+        // Petit indicateur visuel de l'objet (carré couleur + icône simple)
+        const visual = document.createElement('div');
+        visual.className = 'inv-visual';
+        visual.style.cssText = `
+          width: 16px; height: 16px;
+          background: ${it.rarityColor};
+          border: 2px solid #1e293b;
+          flex-shrink: 0;
+       `;
+        // Icône simple selon le type d'objet
+        const typeChar = it.type.substring(0, 1).toUpperCase();
+        visual.textContent = typeChar;
+        visual.style.fontSize = '10px';
+        visual.style.fontWeight = 'bold';
+        visual.style.color = it.rarityColor;
+        // Rareté = taille du carré
+        if (it.rarityRank >= 3) visual.style.width = '20px';
+        if (it.rarityRank >= 4) visual.style.width = '24px';
+        slot.innerHTML = '';
+        slot.appendChild(visual);
+        slot.innerHTML += `<span class="slot-item" draggable="true" style="color:${it.rarityColor};font-size:11px;">${it.name}</span>` + (it.type !== 'consumable' && it.lvl > 1 ? `<span class="slot-lvl" style="margin-left:4px;">N${it.lvl}</span>` : '') + (count > 1 ? `<span class="slot-count" style="margin-left:4px;">x${count}</span>` : '');
         const itemEl = slot.querySelector('.slot-item');
         itemEl.addEventListener('dragstart', (e) => {
           e.dataTransfer.setData('text/plain', 'bag:' + idx);

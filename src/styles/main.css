@@ -297,6 +297,22 @@ html, body {
 /* Niveau d'objet sur les cases d'inventaire */
 .inv-slot .slot-lvl { position: absolute; top: 2px; right: 4px; font-size: 9px; color: #fbbf24; font-weight: bold; }
 
+/* Indicateur visuel d'objet dans l'inventaire */
+.inv-visual {
+  width: 14px; height: 14px;
+  background: #9ca3af;
+  border: 2px solid #1e293b;
+  flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10px; font-weight: bold; color: #9ca3af;
+  border-radius: 3px;
+}
+
+/* Indicateur de rareté : taille augmentée */
+.inv-visual.rarity-rare { width: 18px; height: 18px; }
+.inv-visual.rarity-epic { width: 20px; height: 20px; }
+.inv-visual.rarity-legendary { width: 22px; height: 22px; }
+
 /* Rappelz-like extra equip slots */
 .inv-doll { min-height: 430px !important; height: 430px !important; }
 .inv-equip .pos-shield { left: 0; top: 52px; }
