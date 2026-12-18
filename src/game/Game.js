@@ -652,7 +652,7 @@ export class Game {
       if (gate) {
         this.world.removeGate(gateId);
         def = { id: gate.id, name: gate.name, x: gate.position.x, z: gate.position.z, level: level + 1 };
-        this.cities[this.cityId].respawns.push({ def, timer: 8 });
+        this.cities[this.cityId].respawns.push({ def, timer: 300 }); // faille fermée, réapparition bien plus tard
       }
     }
     this.currentGateId = null;
@@ -662,8 +662,8 @@ export class Game {
     // (gÃ©omÃ©tries/matÃ©riaux/textures) au lieu de la garder en mÃ©moire.
     this.disposeDungeon();
     this.setMessage(def
-      ? `Donjon Â« ${this.dungeonName || level} Â» vaincu ! Une nouvelle faille plus dure s'ouvrira dans quelques secondes...`
-      : `Donjon Â« ${this.dungeonName || level} Â» vaincu !`, 4);
+      ? `Donjon "${this.dungeonName || level}" terminé ! La faille est fermée.`
+      : `Donjon "${this.dungeonName || level}" terminé !`, 4);
     this.saveGame();
   }
 
@@ -1746,3 +1746,4 @@ export class Game {
 
 // MÃ©thodes rÃ©parties dans des modules plus petits (UI, paramÃ¨tres, effets de combat).
 Object.assign(Game.prototype, inventoryUi, skillsUi, mapUi, settingsUi, combatFx);
+

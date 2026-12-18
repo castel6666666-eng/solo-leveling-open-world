@@ -102,21 +102,37 @@ export default {
           font-size: 10px; font-weight: bold; color: white;
           border-radius: 3px;
         `;
-        const typeChar = it.type.substring(0, 1).toUpperCase();
-        visual.textContent = typeChar;
-        // Ajouter petite icône selon le type
-        const typeIcons = {
-          weapon: 'S',
-          helmet: 'H',
-          chest: 'C',
-          gloves: 'G',
-          legs: 'L',
-          boots: 'B',
-          ring: 'R',
-          amulet: 'A',
-          consumable: 'P',
-          misc: 'M'
+        // Icônes d'items depuis fivem-icons-photoreal CC0 (1235 icons, photoreal style)
+        // Télécharger depuis: https://github.com/SwisserDev/fivem-icons-photoreal
+        // Placer les fichiers PNG dans ./public/images/inventory-icons/ ou ajuster les chemins ci-dessous
+        const itemImageMap = {
+          // Format: type: 'chemin/vers/image.png'
+          // Les noms de fichiers suivent le schéma de qb-core: item_name.png
+          weapon: 'weapons/sword_basic.png',
+          helmet: 'armor/helmet01.png',
+          chest: 'armor/chest_plate.png',
+          gloves: 'armor/gloves01.png',
+          legs: 'armor/legs01.png',
+          boots: 'armor/boots01.png',
+          ring: 'misc/ring01.png',
+          amulet: 'misc/amulet01.png',
+          consumable: 'consumables/potion_hp.png',
+          misc: 'misc/coin01.png'
         };
+        const img = document.createElement('img');
+        img.src = it.type && itemImageMap[it.type] ? itemImageMap[it.type] : itemImageMap.misc;
+        img.width = 14;
+        img.height = 14;
+        img.style.objectFit = 'contain';
+        img.style.filter = 'brightness(' + (it.rarityRank >= 3 ? '1.3' : it.rarityRank >= 4 ? '1.5' : '1') + ')';
+        img.title = it.name + ' · ' + it.rarityName + ' · Niv. ' + it.lvl;
+        // Fond couleur rareté en overlay
+        const colorBg = document.createElement('div');
+        colorBg.style.cssText = `
+          position: absolute; width: 100%; height: 100%; background: ${it.rarityColor}; opacity: 0.4; border-radius: 3px;
+        `;
+        visual.appendChild(colorBg);
+        visual.appendChild(img);
         visual.title = it.name + ' · ' + it.rarityName + ' · Niv. ' + it.lvl;
         slot.innerHTML = '';
         slot.appendChild(visual);
