@@ -134,6 +134,11 @@ export class Enemy {
     this.hitFlash = 0;
     this.walkPhase = 0;
     this.wakeAnnounced = false;
+    this.spawn = position.clone();
+    this.leashRange = this.isBoss ? 30 : 18;
+    this.socialRange = this.isBoss ? 0 : 8;
+    this.evading = false;
+    this._aggro = false;
   }
 
   buildMesh(kind) {
@@ -178,14 +183,38 @@ export class Enemy {
     if (this.stagger > 0) this.stagger = Math.max(0, this.stagger - dt);
 
     // Boss : ne s'éveille que lorsque le joueur entre dans l'arène
-    if (this.isBoss && this.state === 'roam' && distToPlayer < this.stats.aggroRange) {
-      this.state = 'chase';
-      this.wakeAnnounced = true;
-    } else if (distToPlayer < this.stats.aggroRange) this.state = 'chase';
-    else if (this.state === 'chase' && distToPlayer > this.stats.aggroRange * 1.4) { this.state = 'roam'; this.pickRoamTarget(); }
+        const distFromSpawn = this.spawn ? pos.distanceTo(this.spawn) : 0;
+    // Rappelz-like: leash / retour au spawn si trop loin ou joueur hors zone
+    if (!this.isBoss && this._aggro && distFromSpawn > this.leashRange) {
+      this.evading = true;
+      this.state = 'return';
+      this.pendingStrike = false;
+      this.windup = 0;
+    }
+    if (this.evading || this.state === 'return') {
+      this.state = 'return';
+      if (distFromSpawn < 1.5) {
+        this.evading = false;
+        this._aggro = false;
+        this.state = 'roam';
+        this.stats.hp = Math.min(this.stats.maxHp, this.stats.hp + this.stats.maxHp * 0.25);
+        this.pickRoamTarget();
+      }
+    } else {
+      // Boss : ne s'éveille que lorsque le joueur entre dans l'arène
+      if (this.isBoss && this.state === 'roam' && distToPlayer < this.stats.aggroRange) {
+        this.state = 'chase';
+        this._aggro = true;
+        this.wakeAnnounced = true;
+      } else if (distToPlayer < this.stats.aggroRange) { this.state = 'chase'; this._aggro = true; }
+      else if (this.state === 'chase' && distToPlayer > this.stats.aggroRange * 1.6) { this.state = 'roam'; this._aggro = false; this.pickRoamTarget(); }
+    }
 
     let dir = new THREE.Vector3();
-    if (this.state === 'chase') {
+    if (this.state === 'return') {
+      dir.subVectors(this.spawn, pos); dir.y = 0;
+      if (dir.length() > 0.01) dir.normalize();
+    } else if (this.state === 'chase') {
       dir.subVectors(playerPos, pos); dir.y = 0;
       if (dir.length() > 0.01) dir.normalize();
       if (distToPlayer < this.stats.attackRange) this.state = 'attack';
@@ -230,7 +259,8 @@ export class Enemy {
     }
 
     const staggered = this.stagger > 0;
-    const speed = (this.state === 'attack' || this.windup > 0) ? this.stats.speed * 0.25 : this.stats.speed;
+    let speed = (this.state === 'attack' || this.windup > 0) ? this.stats.speed * 0.15 : this.stats.speed;
+    if (this.state === 'return') speed = this.stats.speed * 1.6;
     if (staggered) {
       this.velocity.lerp(this.knock, Math.min(1, dt * 24));
       this.knock.multiplyScalar(Math.max(0, 1 - dt * 7));
@@ -313,10 +343,12 @@ export class Enemy {
   markSpecial() { this.specialCooldown = (this.kind === 'boss') ? 5.0 : 3.4; }
 
   takeDamage(amount, opts = {}) {
-    if (!this.alive) return;
+    if (!this.alive) return 0;
     const dmg = Math.max(1, Math.round(amount));
     this.stats.hp = Math.max(0, this.stats.hp - dmg);
     this.hitFlash = 0.25;
+    this._aggro = true;
+    if (this.state !== 'return') this.state = 'chase';
     if (opts.knockDir) {
       const resist = this.isBoss ? 0.15 : 1;
       const force = (opts.knockForce || 6) * resist;

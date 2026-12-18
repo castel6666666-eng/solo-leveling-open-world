@@ -1326,6 +1326,8 @@ export class Game {
         this.audio.play('portal');
       }
 
+      // Rappelz-like: mob en fuite ne combat pas
+      if (e.evading || e.state === 'return') continue;
       // Attaque prÃ©parÃ©e (tÃ©lÃ©graphe) : frappe si le joueur est encore Ã  portÃ©e
       if (e.canAttack()) {
         e.markAttacked();
@@ -1625,6 +1627,15 @@ export class Game {
       knockForce: opts.knockForce !== undefined ? opts.knockForce : 5,
       stagger: opts.stagger,
     });
+    // Rappelz-like: aggro sociale (les monstres proches assistent)
+    if (!opts.byAlly && e.alive && e.socialRange > 0) {
+      for (const other of this.enemies) {
+        if (!other || other === e || !other.alive || other._aggro) continue;
+        if (other.kind !== e.kind && !e.isBoss) continue;
+        const d = other.mesh.position.distanceTo(e.mesh.position);
+        if (d <= e.socialRange) { other._aggro = true; other.state = 'chase'; }
+      }
+    }
     const top = e.mesh.position.clone();
     top.y += 1.9 * (e.scale || 1);
     this.spawnDamageText(top, crit ? `${dmg} !` : `${dmg}`, crit ? 'crit' : 'hit');
