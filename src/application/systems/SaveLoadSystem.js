@@ -27,6 +27,7 @@ export class SaveLoadSystem {
       actionBar: Array.isArray(actionBar) ? actionBar : undefined,
       actionAuto: Array.isArray(actionAuto) ? actionAuto : undefined,
       dungeons: dungeons || undefined,
+      shadowStock: arguments[0]?.shadowStock || undefined,
     };
     return this.repository.save(data);
   }

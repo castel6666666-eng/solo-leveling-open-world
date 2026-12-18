@@ -1033,6 +1033,7 @@ export class Game {
           if (save.quest) this.questSystem.fromSave(save.quest);
           if (Array.isArray(save.actionBar)) { this.actionBar = save.actionBar.slice(0, 12).map(normalizeActionBarEntry); while (this.actionBar.length < 12) this.actionBar.push(null); }
           if (Array.isArray(save.actionAuto)) { this.actionAuto = save.actionAuto.slice(0, 12); while (this.actionAuto.length < 12) this.actionAuto.push(false); }
+          if (Array.isArray(save.shadowStock)) this.shadowStock = save.shadowStock.slice(0, 6);
           if (save.dungeons) {
             const dg = save.dungeons;
             if (dg.cities && typeof dg.cities === 'object') {
